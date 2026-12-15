@@ -472,7 +472,7 @@
         <div class="ai-note hidden" id="aiQualityNote">—</div>
       </div>
     </div>
-    <div class="field"><label data-en="Colour (optional)" data-hi="रंग (वैकल्पिक)">रंग (वैकल्पिक)</label>
+    <div class="field" id="colorField"><label data-en="Colour (optional)" data-hi="रंग (वैकल्पिक)">रंग (वैकल्पिक)</label>
       <div class="color-grid" id="colorGrid">
         <button type="button" class="color-opt" id="colorOpt_white" onclick="setGoatColor('white')"><span class="color-dot white"></span><span data-en="White" data-hi="सफ़ेद">सफ़ेद</span></button>
         <button type="button" class="color-opt" id="colorOpt_black" onclick="setGoatColor('black')"><span class="color-dot black"></span><span data-en="Black" data-hi="काला">काला</span></button>
@@ -676,6 +676,14 @@
           <option value="expert" data-en="Expert price, if entered — else rate card price" data-hi="विशेषज्ञ मूल्य, अगर दर्ज हो — नहीं तो रेट कार्ड मूल्य">विशेषज्ञ मूल्य, अगर दर्ज हो — नहीं तो रेट कार्ड मूल्य</option>
         </select>
         <div style="font-size:11px; color:var(--grey-500); margin-top:4px;" data-en="Decides which price is recorded as the goat's official price everywhere (totals, WhatsApp, etc). Applies to every PS immediately." data-hi="यह तय करता है कि हर जगह (कुल योग, WhatsApp आदि) पशु का आधिकारिक मूल्य कौन सा दर्ज होगा। तुरंत सभी PS पर लागू होता है।">यह तय करता है कि हर जगह (कुल योग, WhatsApp आदि) पशु का आधिकारिक मूल्य कौन सा दर्ज होगा। तुरंत सभी PS पर लागू होता है।</div>
+      </div>
+      <div class="field" style="margin-top:14px;">
+        <label data-en="Colour option on the animal form" data-hi="पशु फॉर्म पर रंग का विकल्प">पशु फॉर्म पर रंग का विकल्प</label>
+        <select id="settingsShowColor" onchange="saveAppShowColor()">
+          <option value="yes" data-en="Show" data-hi="दिखाएं">दिखाएं</option>
+          <option value="no" data-en="Hide" data-hi="छिपाएं">छिपाएं</option>
+        </select>
+        <div style="font-size:11px; color:var(--grey-500); margin-top:4px;" data-en="Applies to every PS immediately. Colours already saved stay on record and still show on an animal's details." data-hi="तुरंत सभी PS पर लागू होता है। पहले से सेव किए गए रंग रिकॉर्ड में रहते हैं और पशु की जानकारी में दिखते रहते हैं।">तुरंत सभी PS पर लागू होता है। पहले से सेव किए गए रंग रिकॉर्ड में रहते हैं और पशु की जानकारी में दिखते रहते हैं।</div>
       </div>
     </div>
   </div>
@@ -989,7 +997,7 @@ let goats = store.get('sc_goats', []);
 let pending = store.get('sc_pending', []);
 let rateCache = store.get('sc_rate_cache', {});
 let regionsCache = store.get('sc_regions_cache', []);
-let appSettings = store.get('sc_app_settings', { price_display: 'both', final_price_source: 'rate_card' });
+let appSettings = store.get('sc_app_settings', { price_display: 'both', final_price_source: 'rate_card', show_color: true });
 
 let sex = null, response = null, castrated = null;
 let currentCampId = null, currentHouseholdId = null, currentGoatId = null;
@@ -1171,7 +1179,30 @@ function renderSettings() {
   if (isAdmin) {
     document.getElementById('settingsPriceDisplay').value = appSettings.price_display;
     document.getElementById('settingsFinalPriceSource').value = appSettings.final_price_source || 'rate_card';
+    document.getElementById('settingsShowColor').value = appSettings.show_color === false ? 'no' : 'yes';
   }
+}
+
+// Admin setting: whether the colour picker appears on the Add Goat form at
+// all. Undefined (old cached settings, or the database column not added yet)
+// counts as "show", so nothing disappears by accident.
+function applyColorSetting() {
+  const show = appSettings.show_color !== false;
+  document.getElementById('colorField').style.display = show ? '' : 'none';
+  if (!show) {
+    goatColor = null;
+    Object.keys(COLOR_LABELS).forEach(k => document.getElementById('colorOpt_' + k).classList.remove('sel'));
+  }
+}
+
+async function saveAppShowColor() {
+  const show = document.getElementById('settingsShowColor').value === 'yes';
+  const { error } = await sb.from('app_settings').update({ show_color: show, updated_at: new Date().toISOString() }).eq('id', 1);
+  if (error) { showToast(L('⚠️ Could not save — check internet and try again','⚠️ सहेजा नहीं जा सका — इंटरनेट जांचें और फिर कोशिश करें'), false); document.getElementById('settingsShowColor').value = appSettings.show_color === false ? 'no' : 'yes'; return; }
+  appSettings = { ...appSettings, show_color: show };
+  store.set('sc_app_settings', appSettings);
+  applyColorSetting();
+  showToast(L('✓ Saved — applies to every PS now','✓ सेव हुआ — अभी सभी PS पर लागू'), true);
 }
 
 async function saveAppPriceDisplay() {
@@ -1245,9 +1276,15 @@ async function refreshRegions() {
 async function refreshAppSettings() {
   if (!sb) return;
   try {
-    const { data, error } = await sb.from('app_settings').select('price_display, final_price_source').eq('id', 1).single();
+    let { data, error } = await sb.from('app_settings').select('price_display, final_price_source, show_color').eq('id', 1).single();
+    if (error) {
+      // The show_color column may not exist yet (migration not run) — don't
+      // let that stop the other settings from refreshing.
+      ({ data, error } = await sb.from('app_settings').select('price_display, final_price_source').eq('id', 1).single());
+    }
     if (!error && data) { appSettings = data; store.set('sc_app_settings', appSettings); }
   } catch (e) {}
+  applyColorSetting();
 }
 
 function populateRegionSelects() {
