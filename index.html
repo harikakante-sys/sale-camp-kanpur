@@ -80,6 +80,16 @@
   .toggle-btn.sel-female { border-color:#9C4A8A; background:#F9EFF7; color:#6B2D63; }
   .toggle-btn.sel-amber { border-color:var(--amber); background:var(--amber-pale); color:var(--amber); }
   .toggle-btn.sel-red { border-color:var(--red); background:var(--red-pale); color:var(--red); }
+  .color-grid { display:grid; grid-template-columns:repeat(3,1fr); gap:8px; }
+  .color-opt { display:flex; flex-direction:column; align-items:center; gap:6px; padding:10px 4px; border:2px solid #dcc9c2; border-radius:12px; background:var(--white); font-family:inherit; font-size:13px; color:var(--grey-700); cursor:pointer; line-height:1.2; text-align:center; }
+  .color-opt.sel { border-color:var(--green-mid); background:var(--green-pale); color:var(--green-dark); font-weight:600; }
+  .color-dot { width:38px; height:38px; border-radius:50%; border:2px solid rgba(0,0,0,0.15); box-sizing:border-box; }
+  .color-dot.white { background:#fff; border-color:#c4c4c4; }
+  .color-dot.black { background:#1c1c1c; }
+  .color-dot.brown { background:#8b5a2b; }
+  .color-dot.red { background:#b5432a; }
+  .color-dot.mixed { background:conic-gradient(from 270deg, #8b5a2b 0 25%, #fff 0 50%, #1c1c1c 0 75%, #fff 0); border-color:#777; }
+  .color-dot.other { background:repeating-linear-gradient(135deg,#e6e6e6 0 6px,#fafafa 6px 12px); border-color:#c4c4c4; }
 
   .result-card { background:var(--green-pale); border:1.5px solid var(--green-light); border-radius:var(--radius); padding:16px; margin-bottom:12px; display:none; }
   .result-card.show { display:block; }
@@ -462,6 +472,17 @@
         <div class="ai-note hidden" id="aiQualityNote">—</div>
       </div>
     </div>
+    <div class="field"><label data-en="Colour (optional)" data-hi="रंग (वैकल्पिक)">रंग (वैकल्पिक)</label>
+      <div class="color-grid" id="colorGrid">
+        <button type="button" class="color-opt" id="colorOpt_white" onclick="setGoatColor('white')"><span class="color-dot white"></span><span data-en="White" data-hi="सफ़ेद">सफ़ेद</span></button>
+        <button type="button" class="color-opt" id="colorOpt_black" onclick="setGoatColor('black')"><span class="color-dot black"></span><span data-en="Black" data-hi="काला">काला</span></button>
+        <button type="button" class="color-opt" id="colorOpt_brown" onclick="setGoatColor('brown')"><span class="color-dot brown"></span><span data-en="Brown" data-hi="भूरा">भूरा</span></button>
+        <button type="button" class="color-opt" id="colorOpt_red" onclick="setGoatColor('red')"><span class="color-dot red"></span><span data-en="Red / Reddish-brown" data-hi="लाल / कत्थई">लाल / कत्थई</span></button>
+        <button type="button" class="color-opt" id="colorOpt_mixed" onclick="setGoatColor('mixed')"><span class="color-dot mixed"></span><span data-en="Spotted (mixed)" data-hi="चितकबरा (मिला-जुला)">चितकबरा (मिला-जुला)</span></button>
+        <button type="button" class="color-opt" id="colorOpt_other" onclick="setGoatColor('other')"><span class="color-dot other"></span><span data-en="Other" data-hi="अन्य">अन्य</span></button>
+      </div>
+      <div style="font-size:11px; color:var(--grey-500); margin-top:6px;" data-en="Helps identify the animal if a photo doesn't load. Tap again to clear." data-hi="अगर फोटो न खुले तो पशु पहचानने में मदद करता है। हटाने के लिए दोबारा टैप करें।">अगर फोटो न खुले तो पशु पहचानने में मदद करता है। हटाने के लिए दोबारा टैप करें।</div>
+    </div>
 
     <div id="scaleFields">
       <div class="field"><label class="req" data-en="Weight (kg) - from scale" data-hi="वजन (kg) - तराजू से">वजन (kg) - तराजू से</label><input type="number" id="gWeightScale" min="1" max="120" data-ph-en="e.g. 22" data-ph-hi="जैसे 22" placeholder="जैसे 22" oninput="recalcAddGoat()"></div>
@@ -522,6 +543,17 @@
     <div class="field"><label data-en="Expert price (₹)" data-hi="विशेषज्ञ मूल्य (₹)">विशेषज्ञ मूल्य (₹)</label><input type="number" id="gExpertPrice" min="0" data-ph-en="e.g. 9000" data-ph-hi="जैसे 9000" placeholder="जैसे 9000" oninput="recalcExpertPrice()"></div>
     <div class="field"><label data-en="Discounted expert price" data-hi="छूट के बाद विशेषज्ञ मूल्य">छूट के बाद विशेषज्ञ मूल्य</label><input type="text" id="gExpertPriceOut" readonly style="background:#F8F8F8;" value="—"></div>
     <div style="font-size:11.5px;font-weight:600;" id="gExpertPriceNote">—</div>
+  </div>
+
+  <div class="card" id="finalPriceCard" style="display:none;">
+    <div class="card-title" data-en="Final price" data-hi="अंतिम मूल्य">अंतिम मूल्य</div>
+    <div style="display:flex; justify-content:space-between; align-items:baseline; margin-bottom:10px;">
+      <span style="font-size:12.5px; color:var(--grey-500);" data-en="Calculated price" data-hi="गणना किया गया मूल्य">गणना किया गया मूल्य</span>
+      <span id="gCalcPrice" style="font-size:20px; font-weight:700; color:var(--green-dark);">₹—</span>
+    </div>
+    <div class="field" style="margin-bottom:6px;"><label data-en="Change the price (optional) — type the exact final price" data-hi="मूल्य बदलें (वैकल्पिक) — सही अंतिम मूल्य लिखें">मूल्य बदलें (वैकल्पिक) — सही अंतिम मूल्य लिखें</label><input type="number" id="gFinalPrice" min="1" step="1" inputmode="numeric" data-ph-en="e.g. 7800" data-ph-hi="जैसे 7800" placeholder="जैसे 7800" oninput="updateFinalPriceDelta()"></div>
+    <div id="gFinalPriceDelta" style="font-size:13.5px; font-weight:700; min-height:18px;"></div>
+    <div style="font-size:11px; color:var(--grey-500); margin-top:4px;" data-en="Leave blank to keep the calculated price. The calculated price is saved too, so the change is on record." data-hi="खाली छोड़ने पर गणना किया गया मूल्य ही रहेगा। गणना किया गया मूल्य भी सेव रहता है, इसलिए बदलाव का रिकॉर्ड रहता है।">खाली छोड़ने पर गणना किया गया मूल्य ही रहेगा। गणना किया गया मूल्य भी सेव रहता है, इसलिए बदलाव का रिकॉर्ड रहता है।</div>
   </div>
 
   <div class="card">
@@ -1647,7 +1679,7 @@ function csvCell(val) {
 
 const RESP_LABELS_CSV = { interested: 'Interested / इच्छुक', awaited: 'Awaited / सोच रहे', not_interested: 'Not interested / अनिच्छुक' };
 
-const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)'];
+const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)'];
 
 // One row per goat, plus one row for any household with zero goats added
 // yet. A flat table like this is what's actually useful to filter/sort in
@@ -1660,14 +1692,14 @@ function householdsCsvText(entries) {
   entries.forEach(({ camp: c, hh: h, goats: hGoats }) => {
     const sorted = hGoats.slice().sort((a,b) => new Date(a.created_at||0) - new Date(b.created_at||0));
     if (!sorted.length) {
-      rows.push([c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'', '', '', '', '', '', '', '', '', '', '']);
+      rows.push([c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'', '', '', '', '', '', '', '', '', '', '', '', '']);
     } else {
       sorted.forEach((g, i) => {
         rows.push([
           c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'',
           i+1, categoryLabelFlagged(g.category, g.weight_out_of_range), castratedLabel(g), g.quality||'', Math.round(g.weight_kg), g.final_price,
           RESP_LABELS_CSV[g.hh_response] || g.hh_response,
-          g.collection_weight_kg ?? '', g.mandi_weight_kg ?? '', g.mandi_sale_price ?? ''
+          g.collection_weight_kg ?? '', g.mandi_weight_kg ?? '', g.mandi_sale_price ?? '', colorCsvLabel(g.color), g.original_price ?? ''
         ]);
       });
     }
@@ -1776,6 +1808,7 @@ function renderGoatDetail() {
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Teeth','दांत')}</div><div style="font-weight:600;">${g.teeth}</div></div>
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Quality','क्वालिटी')}</div><div style="font-weight:600;">${g.quality}</div></div>
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Camp weight','शिविर वजन')}</div><div style="font-weight:600;">${Math.round(g.weight_kg)} kg</div></div>
+      ${g.color ? `<div><div style="font-size:11px;color:var(--grey-500);">${L('Colour','रंग')}</div><div style="font-weight:600;">${colorLabel(g.color)}</div></div>` : ''}
       ${g.sex==='male' ? `<div><div style="font-size:11px;color:var(--grey-500);">${L('Castrated','बधिया')}</div><div style="font-weight:600;">${g.castrated==null?'—':(g.castrated?L('Yes','हाँ'):L('No','नहीं'))}</div></div>` : ''}
     </div>`;
   if (g.heart_girth || g.body_length) {
@@ -1783,6 +1816,11 @@ function renderGoatDetail() {
   }
   infoHtml += `<div style="margin-top:10px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;color:var(--grey-500);">${L('Household response','घर की प्रतिक्रिया')}</span><span style="font-size:13px;font-weight:700;">${respLabels[g.hh_response]||g.hh_response}</span></div>`;
   infoHtml += `<div style="margin-top:6px;display:flex;justify-content:space-between;align-items:center;"><span style="font-size:13px;color:var(--grey-500);">${L('Final price','अंतिम मूल्य')}</span><span style="font-size:18px;font-weight:700;color:var(--green-dark);">₹${fmtNum(g.final_price)}</span></div>`;
+  if (g.original_price != null && g.original_price !== g.final_price) {
+    const ch = priceChangeText(g.original_price, g.final_price);
+    infoHtml += `<div style="text-align:right;font-size:12px;font-weight:600;color:${ch.color};">${L('Adjusted from','पहले था')} ₹${fmtNum(g.original_price)} · ${ch.text.replace(/\s+⚠️.*$/, '')}${g.price_adjusted_by ? ' · ' + g.price_adjusted_by : ''}</div>`;
+  }
+  infoHtml += `<div id="gdPriceEdit" style="margin-top:10px;"><button class="btn-secondary" onclick="openPriceEdit()">✏️ ${L('Change price','मूल्य बदलें')}</button></div>`;
   document.getElementById('gdInfoContent').innerHTML = infoHtml;
 
   const isInterested = g.hh_response === 'interested';
@@ -1826,6 +1864,65 @@ function renderGoatDetail() {
   }
 
   updateShrinkageDisplay();
+}
+
+// Changing an already-saved animal's price. The calculated price stays on
+// record as original_price (the very first one, even after several edits),
+// along with who changed it and when; setting the price back to the
+// calculated one removes the adjustment again.
+function priceEditBase(g) { return g.original_price != null ? g.original_price : g.final_price; }
+
+function openPriceEdit() {
+  const g = findGoatAnywhere(currentGoatId); if (!g) return;
+  document.getElementById('gdPriceEdit').innerHTML = `
+    <div class="field" style="margin-bottom:6px;"><label>${L('New final price (₹)','नया अंतिम मूल्य (₹)')}</label><input type="number" id="gdPriceInput" min="1" step="1" inputmode="numeric" value="${g.final_price}" oninput="updatePriceEditDelta()"></div>
+    <div id="gdPriceDelta" style="font-size:13.5px;font-weight:700;min-height:18px;margin-bottom:8px;"></div>
+    <div class="row2" style="gap:8px;">
+      <button class="btn-secondary" onclick="renderGoatDetail()">${L('Cancel','रद्द करें')}</button>
+      <button class="btn-primary" onclick="saveGoatPrice()">💾 ${L('Save','सेव करें')}</button>
+    </div>`;
+  updatePriceEditDelta();
+  document.getElementById('gdPriceInput').focus();
+}
+
+function updatePriceEditDelta() {
+  const g = findGoatAnywhere(currentGoatId); if (!g) return;
+  const out = document.getElementById('gdPriceDelta');
+  const v = Math.round(parseFloat(document.getElementById('gdPriceInput').value));
+  if (!(v > 0)) { out.style.color = 'var(--red)'; out.textContent = L('Enter a price above 0','0 से ज़्यादा मूल्य डालें'); return; }
+  const base = priceEditBase(g);
+  const ch = priceChangeText(base, v);
+  out.style.color = ch.color;
+  out.textContent = (v === base && g.original_price != null) ? L('Back to the calculated price','गणना किए गए मूल्य पर वापस') : ch.text + ' · ' + L('vs calculated ₹','गणना किए गए मूल्य (₹') + fmtNum(base) + (lang === 'en' ? '' : ') से');
+}
+
+function saveGoatPrice() {
+  const g = findGoatAnywhere(currentGoatId); if (!g) return;
+  const v = Math.round(parseFloat(document.getElementById('gdPriceInput').value));
+  if (!(v > 0)) { showToast(L('⚠️ Enter a valid final price (above 0)','⚠️ सही अंतिम मूल्य डालें (0 से ज़्यादा)'), false); return; }
+  if (v === g.final_price) { renderGoatDetail(); return; }
+  const base = priceEditBase(g);
+  const now = new Date().toISOString();
+  const by = (isAdmin && openedGoatFromAdmin) ? 'Admin' : (ps ? ps.name : null);
+  const reverted = (v === base);
+  const patch = reverted
+    ? { final_price: base, original_price: null, price_adjusted_at: null, price_adjusted_by: null }
+    : { final_price: v, original_price: base, price_adjusted_at: now, price_adjusted_by: by };
+  Object.assign(g, patch, { updated_at: now });
+  store.set('sc_goats', goats);
+  const stillPending = pending.find(p => p.table === 'goats' && p.data.id === g.id && p.op === 'insert');
+  if (stillPending) {
+    // Not synced yet — fold the change into the waiting insert (and don't
+    // add the adjustment columns at all if it's back to the calculated price).
+    stillPending.data.final_price = patch.final_price;
+    stillPending.data.updated_at = now;
+    ['original_price','price_adjusted_at','price_adjusted_by'].forEach(k => { if (reverted) delete stillPending.data[k]; else stillPending.data[k] = patch[k]; });
+    store.set('sc_pending', pending);
+  } else {
+    queueWrite('update', 'goats', { id: g.id, ...patch, updated_at: now });
+  }
+  showToast(L('✓ Price updated','✓ मूल्य बदल दिया गया'), true);
+  renderGoatDetail();
 }
 
 let viewedPhotoIdx = null;
@@ -2503,6 +2600,8 @@ function prepAddGoat() {
   document.getElementById('castratedField').style.display = 'none';
   document.getElementById('btnCastratedYes').className = 'toggle-btn';
   document.getElementById('btnCastratedNo').className = 'toggle-btn';
+  goatColor = null;
+  Object.keys(COLOR_LABELS).forEach(k => document.getElementById('colorOpt_' + k).classList.remove('sel'));
   document.getElementById('respInterested').className = 'toggle-btn';
   document.getElementById('respAwaited').className = 'toggle-btn';
   document.getElementById('respNotInterested').className = 'toggle-btn';
@@ -2513,6 +2612,8 @@ function prepAddGoat() {
   document.getElementById('gHg5').value = ''; document.getElementById('gBl5').value = '';
   document.getElementById('gHt5').value = ''; document.getElementById('gRw5').value = ''; document.getElementById('gPg5').value = '';
   document.getElementById('gExpertPrice').value = '';
+  document.getElementById('gFinalPrice').value = '';
+  lastCalcPrice = null;
   [1,2,3].forEach(i => {
     const preview = document.getElementById('photoPreview'+i);
     if (preview.getAttribute('data-photo')) URL.revokeObjectURL(preview.src); // release the previous form's photo memory
@@ -2576,6 +2677,25 @@ function setSex(v) {
   if (v !== 'male') setCastrated(null);
   recalcAddGoat();
 }
+// Optional identifying colour — tapping the selected one again clears it.
+// Labels are bilingual and looked up here for the detail screen and CSVs;
+// the picker on the form uses data-en/data-hi like the rest of the page.
+const COLOR_LABELS = {
+  white: { hi: 'सफ़ेद', en: 'White' },
+  black: { hi: 'काला', en: 'Black' },
+  brown: { hi: 'भूरा', en: 'Brown' },
+  red:   { hi: 'लाल / कत्थई', en: 'Red / Reddish-brown' },
+  mixed: { hi: 'चितकबरा (मिला-जुला)', en: 'Spotted (mixed)' },
+  other: { hi: 'अन्य', en: 'Other' }
+};
+function colorLabel(key) { return COLOR_LABELS[key] ? COLOR_LABELS[key][lang] : ''; }
+function colorCsvLabel(key) { return COLOR_LABELS[key] ? COLOR_LABELS[key].en + ' / ' + COLOR_LABELS[key].hi : ''; }
+let goatColor = null;
+function setGoatColor(key) {
+  goatColor = (goatColor === key) ? null : key;
+  Object.keys(COLOR_LABELS).forEach(k => document.getElementById('colorOpt_' + k).classList.toggle('sel', goatColor === k));
+}
+
 function setCastrated(v) {
   castrated = v;
   document.getElementById('btnCastratedYes').className = 'toggle-btn' + (v===true?' sel':'');
@@ -2638,6 +2758,7 @@ function setPriceChoice(v) {
   document.getElementById('priceCardScale').classList.toggle('sel', v === 'scale');
   document.getElementById('priceCardFormula').classList.toggle('sel', v === 'formula');
   updateSaveGoatEnabled();
+  updateFinalPriceCard();
 }
 
 // Renders one price card and returns whether it's a selectable (valid) option.
@@ -2688,6 +2809,7 @@ function recalcExpertPrice() {
   } else {
     note.textContent = L('For reference only — the rate card price above stays the official one.', 'सिर्फ रिकॉर्ड के लिए — ऊपर वाला रेट कार्ड मूल्य ही आधिकारिक रहेगा।');
   }
+  updateFinalPriceCard();
 }
 
 function updateSaveGoatEnabled() {
@@ -2771,6 +2893,11 @@ function allWeightFieldsFilled() {
 }
 
 function recalcAddGoat() {
+  recalcAddGoatCore();
+  updateFinalPriceCard();
+}
+
+function recalcAddGoatCore() {
   const teeth = document.getElementById('gTeeth').value;
   const quality = document.getElementById('gQuality').value;
   const warn = document.getElementById('gWarning'), noRate = document.getElementById('gNoRate');
@@ -2816,17 +2943,92 @@ function loadImageFromFile(file) {
   });
 }
 
-async function compressPhoto(file) {
-  const img = await loadImageFromFile(file);
-  let { width, height } = img;
-  if (width > PHOTO_MAX_DIMENSION || height > PHOTO_MAX_DIMENSION) {
-    const scale = PHOTO_MAX_DIMENSION / Math.max(width, height);
-    width = Math.round(width * scale);
-    height = Math.round(height * scale);
+// Reads just a JPEG's header (size + EXIF rotation) without decoding any
+// pixels, so we know what size to shrink to *before* the big image is ever
+// decoded. Returns null for anything that isn't a readable JPEG.
+async function readJpegInfo(file) {
+  const view = new DataView(await file.slice(0, 524288).arrayBuffer());
+  if (view.byteLength < 4 || view.getUint16(0) !== 0xFFD8) return null;
+  let off = 2, orientation = 1;
+  while (off + 4 <= view.byteLength) {
+    if (view.getUint8(off) !== 0xFF) return null;
+    const marker = view.getUint8(off + 1);
+    if (marker === 0xFF) { off++; continue; }
+    if (marker === 0xD8 || marker === 0x01 || (marker >= 0xD0 && marker <= 0xD7)) { off += 2; continue; }
+    const len = view.getUint16(off + 2);
+    if (marker === 0xE1 && off + 10 <= view.byteLength && view.getUint32(off + 4) === 0x45786966) { // "Exif"
+      const o = readExifOrientation(view, off + 10, off + 2 + len);
+      if (o >= 1 && o <= 8) orientation = o;
+    }
+    if (marker >= 0xC0 && marker <= 0xCF && marker !== 0xC4 && marker !== 0xC8 && marker !== 0xCC) {
+      if (off + 9 > view.byteLength) return null;
+      return { height: view.getUint16(off + 5), width: view.getUint16(off + 7), orientation };
+    }
+    off += 2 + len;
   }
-  const canvas = document.createElement('canvas');
-  canvas.width = width; canvas.height = height;
-  canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  return null;
+}
+
+function readExifOrientation(view, tiff, end) {
+  if (tiff + 8 > view.byteLength) return null;
+  const little = view.getUint16(tiff) === 0x4949;
+  const ifd = tiff + view.getUint32(tiff + 4, little);
+  if (ifd + 2 > view.byteLength) return null;
+  const n = view.getUint16(ifd, little);
+  for (let i = 0; i < n; i++) {
+    const e = ifd + 2 + i * 12;
+    if (e + 12 > view.byteLength || e + 12 > end) break;
+    if (view.getUint16(e, little) === 0x0112) return view.getUint16(e + 8, little);
+  }
+  return null;
+}
+
+// Shrinks a camera photo while decoding it, instead of decoding it at full
+// size first: a 50-108 MP phone photo needs ~200-430 MB of memory fully
+// decoded, which crashes the tab ("Aw, Snap") on phones with limited
+// memory. The size comes from the header (above), the browser applies the
+// photo's rotation itself ('from-image'), and the result is checked against
+// the size we expected — if a browser handles any of this differently, this
+// returns null and the caller falls back to the original method, so a
+// photo is never saved sideways or stretched.
+async function drawDownscaled(file) {
+  try {
+    if (typeof createImageBitmap !== 'function') return null;
+    const info = await readJpegInfo(file);
+    if (!info || !info.width || !info.height) return null;
+    const swap = info.orientation >= 5;
+    const rotW = swap ? info.height : info.width, rotH = swap ? info.width : info.height;
+    const scale = Math.min(1, PHOTO_MAX_DIMENSION / Math.max(rotW, rotH));
+    const wantW = Math.max(1, Math.round(rotW * scale)), wantH = Math.max(1, Math.round(rotH * scale));
+    const opts = { imageOrientation: 'from-image' };
+    if (scale < 1) { opts.resizeWidth = wantW; opts.resizeHeight = wantH; opts.resizeQuality = 'medium'; }
+    const bmp = await createImageBitmap(file, opts);
+    if (Math.abs(bmp.width - wantW) > 1 || Math.abs(bmp.height - wantH) > 1) { bmp.close(); return null; }
+    const canvas = document.createElement('canvas');
+    canvas.width = bmp.width; canvas.height = bmp.height;
+    canvas.getContext('2d').drawImage(bmp, 0, 0);
+    bmp.close();
+    return canvas;
+  } catch (err) {
+    console.warn('Downscaled photo decode unavailable, using fallback', err);
+    return null;
+  }
+}
+
+async function compressPhoto(file) {
+  let canvas = await drawDownscaled(file);
+  if (!canvas) {
+    const img = await loadImageFromFile(file);
+    let { width, height } = img;
+    if (width > PHOTO_MAX_DIMENSION || height > PHOTO_MAX_DIMENSION) {
+      const scale = PHOTO_MAX_DIMENSION / Math.max(width, height);
+      width = Math.round(width * scale);
+      height = Math.round(height * scale);
+    }
+    canvas = document.createElement('canvas');
+    canvas.width = width; canvas.height = height;
+    canvas.getContext('2d').drawImage(img, 0, 0, width, height);
+  }
   return new Promise((resolve) => canvas.toBlob(resolve, 'image/jpeg', PHOTO_JPEG_QUALITY));
 }
 
@@ -3090,6 +3292,76 @@ function acceptAIQuality() {
   }
 }
 
+// The ONE place the price for the animal on the Add Goat form is worked out:
+// the scale-vs-formula choice, then the optional expert price (it becomes
+// official only if the admin's "Final (official) price" setting is 'expert'
+// AND one was entered — otherwise the rate card price stays final). Used by
+// both the live "Final price" box and saveGoat(), so they can never
+// disagree. Returns null until the form has everything it needs.
+function computeGoatPricing(c) {
+  const teeth = document.getElementById('gTeeth').value;
+  const quality = document.getElementById('gQuality').value;
+  if (!c || !sex || !teeth || !quality || !priceChoice) return null;
+  if (sex === 'male' && castrated === null) return null;
+  const r = computeWeightReadings(
+    document.getElementById('gWeightScale').value, document.getElementById('gHg5').value, document.getElementById('gBl5').value,
+    document.getElementById('gHt5').value, document.getElementById('gRw5').value, document.getElementById('gPg5').value,
+    sex, teeth
+  );
+  const scaleQuote = r.scale != null ? computeQuote(c.region, sex, teeth, r.scale, quality, castrated) : null;
+  const formulaQuote = r.formula != null ? computeQuote(c.region, sex, teeth, r.formula, quality, castrated) : null;
+  const quote = priceChoice === 'scale' ? scaleQuote : formulaQuote;
+  if (!quote || !quote.eligible || quote.noRateCard) return null;
+  const chosenWeight = priceChoice === 'scale' ? r.scale : r.formula;
+  const expertPriceEntered = document.getElementById('gExpertPrice').value;
+  const expertPrice = expertPriceEntered !== '' ? parseFloat(expertPriceEntered) : null;
+  const discountedExpertPrice = PricingLib.computeDiscountedExpertPrice(expertPrice, quote.buffer);
+  const useExpertPrice = appSettings.final_price_source === 'expert' && discountedExpertPrice != null;
+  const calcPrice = useExpertPrice ? discountedExpertPrice : quote.finalPrice;
+  return { r, scaleQuote, formulaQuote, quote, chosenWeight, expertPrice, discountedExpertPrice, calcPrice };
+}
+
+// Live "Final price" box: shows the calculated price and, as soon as the PS
+// types her own, exactly how much she is changing it by.
+let lastCalcPrice = null;
+function updateFinalPriceCard() {
+  const card = document.getElementById('finalPriceCard');
+  const input = document.getElementById('gFinalPrice');
+  const c = camps.find(x => x.id === currentCampId);
+  const ready = allWeightFieldsFilled() && computeGoatPricing(c);
+  if (!ready) { card.style.display = 'none'; input.value = ''; lastCalcPrice = null; updateFinalPriceDelta(); return; }
+  // If the calculated price moves (a measurement or choice changed) while a
+  // typed price is sitting there, drop it rather than silently keep a number
+  // that was meant for a different calculation.
+  if (lastCalcPrice !== null && lastCalcPrice !== ready.calcPrice && input.value !== '') {
+    input.value = '';
+    showToast(L('Price was recalculated — enter your final price again if needed','मूल्य दोबारा निकला है — ज़रूरत हो तो अंतिम मूल्य फिर से डालें'), false);
+  }
+  lastCalcPrice = ready.calcPrice;
+  card.style.display = '';
+  document.getElementById('gCalcPrice').textContent = '₹' + fmtNum(ready.calcPrice);
+  updateFinalPriceDelta();
+}
+function priceChangeText(from, to) {
+  const d = to - from;
+  if (d === 0) return { text: L('No change','कोई बदलाव नहीं'), color: 'var(--grey-500)' };
+  const amt = '₹' + fmtNum(Math.abs(d));
+  const pct = from > 0 ? Math.abs(d) / from : 0;
+  const warn = pct > 0.2 ? '  ⚠️ ' + L('Large change — please check','बड़ा बदलाव — कृपया जांच लें') : '';
+  return d > 0
+    ? { text: '▲ +' + amt + ' ' + L('increase','बढ़ोतरी') + warn, color: pct > 0.2 ? 'var(--amber)' : 'var(--green-dark)' }
+    : { text: '▼ −' + amt + ' ' + L('decrease','कमी') + warn, color: pct > 0.2 ? 'var(--amber)' : 'var(--red)' };
+}
+function updateFinalPriceDelta() {
+  const out = document.getElementById('gFinalPriceDelta');
+  const raw = document.getElementById('gFinalPrice').value;
+  if (lastCalcPrice == null || raw === '') { out.textContent = ''; return; }
+  const v = Math.round(parseFloat(raw));
+  if (!(v > 0)) { out.style.color = 'var(--red)'; out.textContent = L('Enter a price above 0','0 से ज़्यादा मूल्य डालें'); return; }
+  const ch = priceChangeText(lastCalcPrice, v);
+  out.style.color = ch.color; out.textContent = ch.text;
+}
+
 async function saveGoat() {
   const c = camps.find(x => x.id === currentCampId);
   const h = households.find(x => x.id === currentHouseholdId);
@@ -3108,30 +3380,19 @@ async function saveGoat() {
   // weight_ens_* columns hold the individual model outputs for ongoing
   // tracking (see Formula/GoatWeight_AlgoComparison.docx) — F3 is retired,
   // always null now.
-  const r = computeWeightReadings(
-    document.getElementById('gWeightScale').value, document.getElementById('gHg5').value, document.getElementById('gBl5').value,
-    document.getElementById('gHt5').value, document.getElementById('gRw5').value, document.getElementById('gPg5').value,
-    sex, teeth
-  );
-  const scaleQuote = r.scale != null ? computeQuote(c.region, sex, teeth, r.scale, quality, castrated) : null;
-  const formulaQuote = r.formula != null ? computeQuote(c.region, sex, teeth, r.formula, quality, castrated) : null;
-  const quote = priceChoice === 'scale' ? scaleQuote : formulaQuote;
-  const chosenWeight = priceChoice === 'scale' ? r.scale : r.formula;
-  if (!quote || !quote.eligible || quote.noRateCard) { showToast(L('⚠️ Please fill in all details correctly first','⚠️ पहले पूरी जानकारी सही भरें'), false); return; }
+  const pricing = computeGoatPricing(c);
+  if (!pricing) { showToast(L('⚠️ Please fill in all details correctly first','⚠️ पहले पूरी जानकारी सही भरें'), false); return; }
+  const { r, scaleQuote, formulaQuote, quote, chosenWeight, expertPrice, discountedExpertPrice, calcPrice } = pricing;
+  // The PS may type her own exact final price (e.g. round 7,770 up to 7,800).
+  // The calculated price is kept alongside it (original_price) so the
+  // difference is recorded in the app instead of on paper.
+  const manualRaw = document.getElementById('gFinalPrice').value;
+  const manualPrice = manualRaw !== '' ? Math.round(parseFloat(manualRaw)) : null;
+  if (manualPrice != null && !(manualPrice > 0)) { showToast(L('⚠️ Enter a valid final price (above 0)','⚠️ सही अंतिम मूल्य डालें (0 से ज़्यादा)'), false); return; }
+  const finalPrice = manualPrice != null ? manualPrice : calcPrice;
   document.getElementById('btnSaveGoat').disabled = true; // guard against a double tap while photos save
   const photosTaken = Object.keys(capturedPhotos).length;
   const preds = r.predictions;
-  // Expert price is optional and independent of the scale/formula choice
-  // above — it's discounted by the exact same buffer as the rate card
-  // (see pricing.js computeDiscountedExpertPrice), then becomes the goat's
-  // official final_price only if the admin's "Final (official) price"
-  // setting is set to expert AND one was actually entered for this goat —
-  // otherwise the rate card price computed above stays final, automatically.
-  const expertPriceEntered = document.getElementById('gExpertPrice').value;
-  const expertPrice = expertPriceEntered !== '' ? parseFloat(expertPriceEntered) : null;
-  const discountedExpertPrice = PricingLib.computeDiscountedExpertPrice(expertPrice, quote.buffer);
-  const useExpertPrice = appSettings.final_price_source === 'expert' && discountedExpertPrice != null;
-  const finalPrice = useExpertPrice ? discountedExpertPrice : quote.finalPrice;
   const row = {
     id: crypto.randomUUID(), household_id: h.id, camp_id: c.id,
     sex, teeth, quality, weight_kg: chosenWeight, weight_method: 'both',
@@ -3162,6 +3423,16 @@ async function saveGoat() {
     hh_response: response, photos_taken: photosTaken, ps_name: ps.name,
     created_at: new Date().toISOString(), updated_at: new Date().toISOString()
   };
+  // Only sent when chosen (optional field), so a goat with no colour saves
+  // exactly as it always did.
+  if (goatColor) row.color = goatColor;
+  // Same idea for a manually changed price: these columns are only sent
+  // when the PS actually changed the price.
+  if (finalPrice !== calcPrice) {
+    row.original_price = calcPrice;
+    row.price_adjusted_at = row.created_at;
+    row.price_adjusted_by = ps.name;
+  }
   if (photosTaken > 0) {
     try { await savePendingPhotos(row.id, capturedPhotos); }
     catch (err) {
