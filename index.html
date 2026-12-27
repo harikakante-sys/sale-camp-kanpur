@@ -181,18 +181,6 @@
   .settings-sub { font-size:11.5px; color:var(--grey-500); margin-top:2px; }
   .btn-small { padding:8px 14px; border:1.5px solid var(--green-mid); border-radius:8px; background:var(--white); color:var(--green-dark); font-size:13px; font-family:inherit; font-weight:600; cursor:pointer; }
 
-  /* AI quality suggestion */
-  .ai-quality-row { display:flex; align-items:center; gap:8px; margin-bottom:8px; padding:10px 12px; background:var(--amber-pale); border:1.5px solid var(--amber); border-radius:8px; }
-  .ai-quality-row.hidden { display:none; }
-  .ai-quality-label { font-size:12px; color:var(--amber); flex:1; }
-  .ai-accept-btn { padding:6px 12px; background:var(--amber); color:white; border:none; border-radius:6px; font-size:12px; font-family:inherit; font-weight:700; cursor:pointer; }
-  /* Sits right under the Quality dropdown itself, not just in the photo card
-     up top — so it's still visible however far you've scrolled, and stays
-     visible even after you change the dropdown away from what AI suggested. */
-  .ai-note { font-size:11.5px; color:var(--amber); margin-top:5px; }
-  .ai-note.hidden { display:none; }
-  @keyframes spin { to { transform:rotate(360deg); } }
-  .spinner { display:inline-block; width:14px; height:14px; border:2px solid var(--grey-300); border-top-color:var(--amber); border-radius:50%; animation:spin 0.8s linear infinite; vertical-align:middle; margin-right:4px; }
 
   /* Goat detail — pickup/mandi weight events */
   .weight-event { background:var(--white); border-radius:10px; padding:14px; margin-bottom:10px; box-shadow:var(--shadow); }
@@ -225,6 +213,54 @@
 </style>
 </head>
 <body>
+
+<!-- ══ LIVE CAMERA (outline guide + live blur / light check) ══
+     Same idea as the sales-camp-app project's camera screen (pose.js): an outline to line the
+     goat up with, and a live warning while framing. It never judges the angle itself, only
+     blur and light; nothing blocks saving. If the phone refuses the live camera, the normal
+     photo picker opens instead. -->
+<svg width="0" height="0" style="position:absolute" aria-hidden="true"><defs>
+  <g id="goat-front" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M23 13Q29 8 35 13L34 26Q33 33 29 34Q25 33 24 26Z"/>
+    <path d="M23 16Q14 15 11 25Q18 26 24 21M35 16Q44 15 47 25Q40 26 34 21"/>
+    <path d="M25 11Q23 5 18 3M33 11Q35 5 40 3" opacity=".7"/>
+    <path d="M24 31Q17 35 16 47Q16 56 20 59L20 76H25L26 59Q29 61 32 59L33 76H38L38 59Q42 56 42 47Q41 35 34 31" opacity=".55"/>
+  </g>
+  <g id="goat-rear" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M16 20Q29 11 42 20L44 40Q43 48 39 50L39 76H34L33 55Q29 57 25 55L24 76H19L19 50Q15 48 14 40Z" opacity=".55"/>
+    <path d="M28 14h2v6h-2z" opacity=".55"/>
+    <path d="M16 22H42" stroke="#38BDF8" stroke-width="1.8"/>
+  </g>
+  <g id="goat-top" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round" stroke-linecap="round">
+    <path d="M24 6Q29 2 34 6L33 15Q42 17 43 26L44 52Q44 66 37 72L31 73L29 78L27 73L21 72Q14 66 14 52L15 26Q16 17 25 15Z" opacity=".55"/>
+    <path d="M29 15V72" stroke="#F59E0B" stroke-width="1.8" stroke-dasharray="3 2"/>
+    <path d="M15 60H43" stroke="#38BDF8" stroke-width="1.8"/>
+  </g>
+</defs></svg>
+<div id="liveCamOverlay" style="display:none;position:fixed;inset:0;z-index:3000;background:#000;flex-direction:column;">
+  <div style="padding:10px 14px;color:#fff;display:flex;justify-content:space-between;align-items:flex-start;gap:10px;">
+    <div><div id="liveCamTitle" style="font-weight:700;font-size:15px;"></div><div id="liveCamTip" style="font-size:12px;line-height:1.45;opacity:.92;margin-top:2px;"></div></div>
+    <button onclick="closeLiveCamera()" aria-label="Close" style="background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:4px 10px;font-size:16px;">✕</button>
+  </div>
+  <div style="position:relative;flex:1;min-height:0;">
+    <video id="liveCamVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
+    <svg id="liveCamGuide" viewBox="0 0 58 80" preserveAspectRatio="xMidYMid meet" style="position:absolute;left:8%;top:5%;width:84%;height:90%;pointer-events:none;color:#fff;opacity:.4;"><use id="liveCamGuideUse" href="#goat-rear"/></svg>
+    <div id="liveCamMsg" style="position:absolute;left:0;right:0;bottom:0;padding:10px 12px;color:#fff;font-size:13px;line-height:1.5;background:rgba(0,0,0,.55);"></div>
+  </div>
+  <div style="padding:14px;display:flex;gap:18px;justify-content:center;align-items:center;">
+    <button id="liveCamGalleryBtn" onclick="liveCamUseGallery()" style="background:none;border:1px solid #fff;color:#fff;border-radius:8px;padding:8px 12px;font-size:12px;" data-en="Gallery" data-hi="गैलरी">गैलरी</button>
+    <button id="liveCamShutter" onclick="liveCamCapture()" aria-label="Take photo" style="width:70px;height:70px;border-radius:50%;border:4px solid #fff;background:#D4620A;"></button>
+    <span style="width:64px"></span>
+  </div>
+</div>
+
+<!-- ══ OVERLAY: HOW TO TAKE THE PHOTOS (one picture, works offline) ══ -->
+<div id="photoGuideOverlay" style="display:none; position:fixed; inset:0; z-index:2500; background:#fff; overflow:auto; -webkit-overflow-scrolling:touch;">
+  <div style="position:sticky; top:0; background:#fff; padding:8px 12px; text-align:right; border-bottom:1px solid #ddd;">
+    <button type="button" class="btn-secondary" style="width:auto; margin:0; padding:8px 16px;" onclick="closePhotoGuide()" data-en="✕ Close" data-hi="✕ बंद करें">✕ बंद करें</button>
+  </div>
+  <img src="photo_guide.jpg" alt="बकरी की 3 फ़ोटो कैसे लें — how to take the 3 goat photos" style="display:block; width:100%; max-width:720px; margin:0 auto;">
+</div>
 
 <!-- ══ PS SELECTION (once per device) ══ -->
 <div id="psOverlay">
@@ -395,11 +431,12 @@
   <div id="ngProgress" style="font-size:12px; color:var(--green-dark); font-weight:600; margin:-6px 0 12px 38px;">—</div>
 
   <div class="card">
-    <div class="card-title" data-en="Animal photos (3 angles)" data-hi="पशु के फोटो (3 कोण से)">पशु के फोटो (3 कोण से)</div>
+    <div class="card-title" data-en="Animal photos (3 standard photos)" data-hi="पशु के फोटो (3 तय फोटो)">पशु के फोटो (3 तय फोटो)</div>
+    <button type="button" class="btn-secondary" style="margin:0 0 10px;" onclick="openPhotoGuide()" data-en="📖 How to take the photos (with examples)" data-hi="📖 फ़ोटो कैसे लें? (उदाहरण देखें)">📖 फ़ोटो कैसे लें? (उदाहरण देखें)</button>
     <div class="photo-row">
       <div>
-        <div class="photo-box photo-box-sm" id="photoBox1" onclick="document.getElementById('photoInputCamera1').click()">
-          <div id="photoPlaceholder1">📷<div class="hint" data-en="Photo 1 (Front)" data-hi="फोटो 1 (सामने)">फोटो 1 (सामने)</div></div>
+        <div class="photo-box photo-box-sm" id="photoBox1" onclick="openLiveCamera(1)">
+          <div id="photoPlaceholder1">📷<div class="hint" data-en="From the front" data-hi="सामने से">सामने से</div></div>
           <img id="photoPreview1" style="display:none;">
         </div>
         <div style="text-align:center; margin-top:4px;"><a href="javascript:void(0)" style="font-size:11px;" onclick="event.stopPropagation(); document.getElementById('photoInputGallery1').click()" data-en="or choose from gallery" data-hi="या गैलरी से चुनें">या गैलरी से चुनें</a></div>
@@ -407,29 +444,30 @@
         <input type="file" id="photoInputGallery1" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,1)">
       </div>
       <div>
-        <div class="photo-box photo-box-sm" id="photoBox2" onclick="document.getElementById('photoInputCamera2').click()">
-          <div id="photoPlaceholder2">📷<div class="hint" data-en="Photo 2 (Side)" data-hi="फोटो 2 (साइड से)">फोटो 2 (साइड से)</div></div>
-          <img id="photoPreview2" style="display:none;">
+        <div class="photo-box photo-box-sm" id="photoBox5" onclick="openLiveCamera(5)">
+          <div id="photoPlaceholder5">📷<div class="hint" data-en="From behind" data-hi="पीछे से">पीछे से</div></div>
+          <img id="photoPreview5" style="display:none;">
         </div>
-        <div style="text-align:center; margin-top:4px;"><a href="javascript:void(0)" style="font-size:11px;" onclick="event.stopPropagation(); document.getElementById('photoInputGallery2').click()" data-en="or choose from gallery" data-hi="या गैलरी से चुनें">या गैलरी से चुनें</a></div>
-        <input type="file" id="photoInputCamera2" accept="image/*" capture="environment" style="display:none;" onchange="onPhotoSelected(event,2)">
-        <input type="file" id="photoInputGallery2" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,2)">
+        <div style="text-align:center; margin-top:4px;"><a href="javascript:void(0)" style="font-size:11px;" onclick="event.stopPropagation(); document.getElementById('photoInputGallery5').click()" data-en="or choose from gallery" data-hi="या गैलरी से चुनें">या गैलरी से चुनें</a></div>
+        <input type="file" id="photoInputCamera5" accept="image/*" capture="environment" style="display:none;" onchange="onPhotoSelected(event,5)">
+        <input type="file" id="photoInputGallery5" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,5)">
       </div>
       <div>
-        <div class="photo-box photo-box-sm" id="photoBox3" onclick="document.getElementById('photoInputCamera3').click()">
-          <div id="photoPlaceholder3">📷<div class="hint" data-en="Photo 3 (Back)" data-hi="फोटो 3 (पीछे से)">फोटो 3 (पीछे से)</div></div>
-          <img id="photoPreview3" style="display:none;">
+        <div class="photo-box photo-box-sm" id="photoBox6" onclick="openLiveCamera(6)">
+          <div id="photoPlaceholder6">📷<div class="hint" data-en="From above" data-hi="ऊपर से">ऊपर से</div></div>
+          <img id="photoPreview6" style="display:none;">
         </div>
-        <div style="text-align:center; margin-top:4px;"><a href="javascript:void(0)" style="font-size:11px;" onclick="event.stopPropagation(); document.getElementById('photoInputGallery3').click()" data-en="or choose from gallery" data-hi="या गैलरी से चुनें">या गैलरी से चुनें</a></div>
-        <input type="file" id="photoInputCamera3" accept="image/*" capture="environment" style="display:none;" onchange="onPhotoSelected(event,3)">
-        <input type="file" id="photoInputGallery3" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,3)">
+        <div style="text-align:center; margin-top:4px;"><a href="javascript:void(0)" style="font-size:11px;" onclick="event.stopPropagation(); document.getElementById('photoInputGallery6').click()" data-en="or choose from gallery" data-hi="या गैलरी से चुनें">या गैलरी से चुनें</a></div>
+        <input type="file" id="photoInputCamera6" accept="image/*" capture="environment" style="display:none;" onchange="onPhotoSelected(event,6)">
+        <input type="file" id="photoInputGallery6" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,6)">
       </div>
     </div>
-    <div class="ai-quality-row hidden" id="aiQualityRow" style="margin-top:10px;">
-      <span class="ai-quality-label" id="aiQualityLabel">—</span>
-      <button class="ai-accept-btn" onclick="acceptAIQuality()" data-en="Use this" data-hi="इसे उपयोग करें">इसे उपयोग करें</button>
+    <div style="font-size:11.5px; color:var(--grey-700); margin-top:10px; line-height:1.5;">
+      <div><b data-en="From the front:" data-hi="सामने से:">सामने से:</b> <span data-en="stand 1.5 m in front, phone at the goat's head height. This one is to identify the goat." data-hi="बकरी के सामने 1.5 मीटर दूर, फ़ोन बकरी के सिर की ऊँचाई पर। यह फ़ोटो बकरी की पहचान के लिए है।">बकरी के सामने 1.5 मीटर दूर, फ़ोन बकरी के सिर की ऊँचाई पर। यह फ़ोटो बकरी की पहचान के लिए है।</span></div>
+      <div><b data-en="From behind:" data-hi="पीछे से:">पीछे से:</b> <span data-en="stand 1.5 m directly behind the goat, phone at hip height." data-hi="बकरी के ठीक पीछे, 1.5 मीटर दूर, फ़ोन कूल्हे की ऊँचाई पर।">बकरी के ठीक पीछे, 1.5 मीटर दूर, फ़ोन कूल्हे की ऊँचाई पर।</span></div>
+      <div><b data-en="From above:" data-hi="ऊपर से:">ऊपर से:</b> <span data-en="phone flat, pointing straight down over the middle of the back." data-hi="फ़ोन सीधा नीचे की ओर, पीठ के बीच के ऊपर।">फ़ोन सीधा नीचे की ओर, पीठ के बीच के ऊपर।</span></div>
+      <div style="color:var(--grey-500); margin-top:4px;" data-en="Goat standing straight on level ground, not eating. Nothing on its back (no hand, rope or strap). The goat should fill most of the frame. Photos are optional." data-hi="बकरी समतल ज़मीन पर सीधी खड़ी हो, खाना न खा रही हो। पीठ और पुट्ठे पर हाथ, रस्सी या पट्टा न हो। बकरी फ़्रेम का ज़्यादातर हिस्सा भरे। फोटो वैकल्पिक हैं।">बकरी समतल ज़मीन पर सीधी खड़ी हो, खाना न खा रही हो। पीठ और पुट्ठे पर हाथ, रस्सी या पट्टा न हो। बकरी फ़्रेम का ज़्यादातर हिस्सा भरे। फोटो वैकल्पिक हैं।</div>
     </div>
-    <div class="locked-note hidden" id="aiPhotoIssueNote" style="margin-top:8px;">—</div>
   </div>
 
   <div class="card">
@@ -469,7 +507,6 @@
           <option value="2nd" data-en="Second (2nd)" data-hi="दूसरी (2nd)">दूसरी (2nd)</option>
           <option value="3rd" data-en="Third (3rd)" data-hi="तीसरी (3rd)">तीसरी (3rd)</option>
         </select>
-        <div class="ai-note hidden" id="aiQualityNote">—</div>
       </div>
     </div>
     <div class="field" id="colorField"><label data-en="Colour (optional)" data-hi="रंग (वैकल्पिक)">रंग (वैकल्पिक)</label>
@@ -623,13 +660,6 @@
   <div class="back-row"><div class="back-ic" onclick="showScreen('camps')">←</div><div><div class="scr-title" data-en="Settings" data-hi="सेटिंग्स">सेटिंग्स</div></div></div>
 
   <div class="card">
-    <div class="card-title" data-en="AI - quality suggestion" data-hi="AI - क्वालिटी पहचान">AI - क्वालिटी पहचान</div>
-    <p style="font-size:13px; color:var(--grey-500); margin-bottom:4px;" data-en="AI will automatically suggest a quality grade once all 3 angle photos are taken." data-hi="तीनों फोटो लेने के बाद AI स्वचालित रूप से क्वालिटी का अनुमान लगाएगा।">तीनों फोटो लेने के बाद AI स्वचालित रूप से क्वालिटी का अनुमान लगाएगा।</p>
-    <p style="font-size:11.5px; color:var(--grey-500);" id="aiProxyStatus">—</p>
-    <p style="font-size:11.5px; color:var(--amber, #b45309); margin-top:6px;" id="aiLastError"></p>
-  </div>
-
-  <div class="card">
     <div class="card-title" data-en="Change PS" data-hi="PS बदलें">PS बदलें</div>
     <div class="settings-row">
       <div>
@@ -728,7 +758,20 @@
       <option value="all" data-en="All households" data-hi="सभी घर">सभी घर</option>
     </select></div>
   </div>
+  <button class="btn-secondary" style="margin:0 0 14px;" onclick="showScreen('modelcheck')" data-en="🧪 Photo model check (test)" data-hi="🧪 फोटो मॉडल जाँच (टेस्ट)">🧪 फोटो मॉडल जाँच (टेस्ट)</button>
   <div id="adminDashboardBody"><div class="empty-state" data-en="Loading…" data-hi="लोड हो रहा है…">लोड हो रहा है…</div></div>
+</div>
+
+<!-- ══ SCREEN: PHOTO MODEL CHECK (admin only, test) ══ -->
+<div class="screen" id="screen-modelcheck">
+  <div class="back-row"><div class="back-ic" onclick="showScreen('admindashboard')">←</div><div><div class="scr-title" data-en="Photo model check (test)" data-hi="फोटो मॉडल जाँच (टेस्ट)">फोटो मॉडल जाँच (टेस्ट)</div></div></div>
+  <div class="card">
+    <p style="font-size:13px; line-height:1.55; margin-bottom:10px;" data-en="Compares the photo model's guess with the grade your team gave. It runs on this phone only and never changes a grade or price. The first time, it downloads about 50 MB, so use Wi-Fi." data-hi="फोटो मॉडल के अनुमान को टीम के दिए ग्रेड से मिलाता है। यह सिर्फ़ इस फ़ोन पर चलता है, ग्रेड या दाम कभी नहीं बदलता। पहली बार लगभग 50 MB डाउनलोड होगा, इसलिए Wi-Fi पर करें।">फोटो मॉडल के अनुमान को टीम के दिए ग्रेड से मिलाता है। यह सिर्फ़ इस फ़ोन पर चलता है, ग्रेड या दाम कभी नहीं बदलता। पहली बार लगभग 50 MB डाउनलोड होगा, इसलिए Wi-Fi पर करें।</p>
+    <button class="btn-primary" id="modelCheckBtn" onclick="runModelCheck()" data-en="Check the photos" data-hi="फोटो जाँचें">फोटो जाँचें</button>
+    <div id="modelCheckStatus" style="font-size:12.5px; color:var(--grey-500); margin-top:8px;"></div>
+  </div>
+  <div id="modelCheckSummary"></div>
+  <div id="modelCheckList"></div>
 </div>
 
 <!-- ══ SCREEN: MANAGE PS ══ -->
@@ -899,13 +942,6 @@ const SUPABASE_URL = "https://qiggtdqsxwssieznuuwq.supabase.co";
 const SUPABASE_ANON_KEY = "eyJhbGciOiJIUzI1NiIsInR5cCI6IkpXVCJ9.eyJpc3MiOiJzdXBhYmFzZSIsInJlZiI6InFpZ2d0ZHFzeHdzc2llem51dXdxIiwicm9sZSI6ImFub24iLCJpYXQiOjE3ODMzNDg3MDcsImV4cCI6MjA5ODkyNDcwN30.d3205FMU7nuel1_eANgvj4bYRAH5iTKJ4CopMvMo-r4";
 const FALLBACK_REGIONS = ["Sarwankhera", "Akbarpur", "Amraudha"];
 const HISTORY_DAYS = 15;
-// Direct call to our own trained goat-quality classifier (EfficientNet-B0,
-// hosted on Render). No API key/proxy needed — this endpoint takes one photo
-// and returns a grade + confidence, so unlike the old Roboflow setup nothing
-// server-side needs to be hidden. Free-tier hosting spins down when idle, so
-// the health-check URL is pinged on page load to start it waking up early.
-const AI_QUALITY_API_URL = "https://goat-quality-classifier.onrender.com/predict";
-const AI_QUALITY_HEALTH_URL = "https://goat-quality-classifier.onrender.com/";
 // Bump this by hand in the same edit whenever a newly retrained
 // ens_model_export.json is uploaded, so every goat record stays traceable to
 // exactly which model version priced it (see Formula/GoatWeight_AlgoComparison.docx).
@@ -1003,8 +1039,7 @@ let sex = null, response = null, castrated = null;
 let currentCampId = null, currentHouseholdId = null, currentGoatId = null;
 let openedGoatFromAdmin = false;
 let calcSex = null;
-let capturedPhotos = {}; // { 1: Blob, 2: Blob, 3: Blob } for the goat form currently open
-let aiSuggestedQuality = null;
+let capturedPhotos = {}; // { 1: front, 5: behind, 6: above } Blobs for the goat form currently open
 let isAdmin = store.get('sc_is_admin', false);
 
 // The trained weight model bundle (see weight_ens_calculator.js). Loaded from
@@ -1034,7 +1069,6 @@ if ('serviceWorker' in navigator) {
 
 /* ═══════════════════════ INIT ═══════════════════════ */
 window.onload = async () => {
-  warmUpAiService();
   loadWeightModel();
   await refreshPsList();
   await refreshRegions();
@@ -1160,14 +1194,6 @@ function showScreen(name) {
 }
 
 function renderSettings() {
-  document.getElementById('aiProxyStatus').textContent = (AI_QUALITY_API_URL && !AI_QUALITY_API_URL.startsWith('PASTE_'))
-    ? L("This is set up centrally — you don't need to do anything.",'यह केंद्रीय रूप से सेट है — आपको कुछ नहीं करना है।')
-    : L("AI quality suggestion is currently off (admin hasn't set up the AI service).",'AI क्वालिटी सुझाव अभी बंद है (admin ने AI सेवा सेट नहीं की)।');
-  const lastAiErr = store.get('sc_last_ai_error', null);
-  const aiErrEl = document.getElementById('aiLastError');
-  aiErrEl.textContent = lastAiErr
-    ? L('Last AI error (','पिछली AI त्रुटि (')+new Date(lastAiErr.at).toLocaleString(lang==='en'?'en-IN':'hi-IN')+'): '+lastAiErr.detail
-    : '';
   document.getElementById('settingsPsName').textContent = ps ? ps.name : '—';
   const p = pending.length;
   document.getElementById('settingsPendingCount').textContent = p ? (p+' '+L('records pending sync','रिकॉर्ड sync बाकी')) : L('All synced','सब sync हो गया');
@@ -1242,7 +1268,7 @@ function lockAdmin() {
 async function clearAllData() {
   if (!confirm(L('⚠️ All local data will be erased. Are you sure?','⚠️ सभी local data मिट जाएगा। क्या आप सुनिश्चित हैं?'))) return;
   if (!confirm(L('Confirm again — this cannot be undone.','दोबारा पुष्टि करें — यह पूर्ववत नहीं होगा।'))) return;
-  ['sc_ps','sc_camps','sc_households','sc_goats','sc_pending','sc_rate_cache','sc_last_sync_error','sc_ps_list_cache','sc_regions_cache','sc_last_ai_error','sc_failed','sc_is_admin'].forEach(k=>localStorage.removeItem(k));
+  ['sc_model_check','sc_ps','sc_camps','sc_households','sc_goats','sc_pending','sc_rate_cache','sc_last_sync_error','sc_ps_list_cache','sc_regions_cache','sc_last_ai_error','sc_failed','sc_is_admin'].forEach(k=>localStorage.removeItem(k));
   try {
     const db = await openPhotoDb();
     await new Promise((resolve,reject) => {
@@ -1821,7 +1847,7 @@ function renderGoatDetail() {
   // straight to the camera. A missing photo can still be added here: tap
   // the empty box for the camera, or use the gallery link.
   let infoHtml = `<div class="row3" style="gap:8px; margin-bottom:4px;">
-    ${[1,2,3].map(idx => {
+    ${photoSlotsFor(g).map(idx => {
       const url = g['photo_url_' + idx];
       const boxAction = url ? `openPhotoViewer(${idx})` : `document.getElementById('gdPhotoCamera${idx}').click()`;
       const linkHtml = url
@@ -1829,9 +1855,10 @@ function renderGoatDetail() {
         : `<a href="javascript:void(0)" style="font-size:11px;" onclick="event.stopPropagation(); document.getElementById('gdPhotoGallery${idx}').click()">${L('or choose from gallery','या गैलरी से चुनें')}</a>`;
       return `<div>
         <div class="photo-box photo-box-sm" onclick="${boxAction}">
-          ${url ? `<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : `<div>📷<div class="hint">${L('Photo','फोटो')} ${idx}</div></div>`}
+          ${url ? `<img src="${url}" alt="" style="width:100%;height:100%;object-fit:cover;border-radius:8px;">` : `<div>📷<div class="hint">${photoLabel(idx)}</div></div>`}
         </div>
-        <div style="text-align:center; margin-top:4px;">${linkHtml}</div>
+        <div style="text-align:center; margin-top:4px; font-size:11px; color:var(--grey-500);">${photoLabel(idx)}</div>
+        <div style="text-align:center;">${linkHtml}</div>
         <input type="file" id="gdPhotoCamera${idx}" accept="image/*" capture="environment" style="display:none;" onchange="onGoatDetailPhotoSelected(event,${idx})">
         <input type="file" id="gdPhotoGallery${idx}" accept="image/*" style="display:none;" onchange="onGoatDetailPhotoSelected(event,${idx})">
       </div>`;
@@ -1971,7 +1998,7 @@ function openPhotoViewer(idx) {
   const img = document.getElementById('photoViewerImg');
   img.src = url;
   img.style.width = '100%';
-  document.getElementById('photoViewerTitle').textContent = L('Photo','फोटो') + ' ' + idx + ' / 3';
+  document.getElementById('photoViewerTitle').textContent = photoLabel(idx);
   document.getElementById('photoViewerOverlay').style.display = 'flex';
 }
 function closePhotoViewer() {
@@ -2036,7 +2063,7 @@ async function uploadGoatDetailPhoto(g, idx, blob) {
     if (upErr) throw upErr;
     const { data: pub } = sb.storage.from(PHOTO_BUCKET).getPublicUrl(path);
     g['photo_url_' + idx] = pub.publicUrl;
-    g.photos_taken = [g.photo_url_1, g.photo_url_2, g.photo_url_3].filter(Boolean).length;
+    g.photos_taken = countGoatPhotos(g);
     const { error: updErr } = await sb.from('goats').update({ ['photo_url_' + idx]: pub.publicUrl, photos_taken: g.photos_taken }).eq('id', g.id);
     if (updErr) throw updErr;
     store.set('sc_goats', goats);
@@ -2651,7 +2678,7 @@ function prepAddGoat() {
   document.getElementById('gExpertPrice').value = '';
   document.getElementById('gFinalPrice').value = '';
   lastCalcPrice = null;
-  [1,2,3].forEach(i => {
+  STANDARD_PHOTO_SLOTS.forEach(i => {
     const preview = document.getElementById('photoPreview'+i);
     if (preview.getAttribute('data-photo')) URL.revokeObjectURL(preview.src); // release the previous form's photo memory
     preview.style.display = 'none';
@@ -2659,10 +2686,6 @@ function prepAddGoat() {
     resetPhotoPlaceholder(i);
   });
   capturedPhotos = {};
-  aiSuggestedQuality = null;
-  document.getElementById('aiQualityRow').classList.add('hidden');
-  document.getElementById('aiQualityNote').classList.add('hidden');
-  document.getElementById('aiPhotoIssueNote').classList.add('hidden');
   priceChoice = null;
   document.getElementById('priceChoiceRow').classList.remove('show');
   document.getElementById('priceChoiceHint').style.display = 'none';
@@ -2678,7 +2701,7 @@ function prepAddGoat() {
   // measurements (heart girth, body length, height, rump width, paunch
   // girth), always — regardless of the PS's assigned weight_mode. Deliberate:
   // the point of this phase is collecting enough real scale-vs-formula pairs
-  // to validate both weight formulas (F2 and F3) and the AI quality check,
+  // to validate the weight formulas,
   // so every goat needs the full set, not whichever the PS's profile allows.
   document.getElementById('scaleFields').style.display = 'block';
   document.getElementById('tapeFields2').style.display = 'none';
@@ -3159,11 +3182,21 @@ async function deletePendingPhotos(goatId) {
 // goat's leftover text), even though nothing was actually processing. This
 // helper is now the one place that resets a photo box back to its default
 // icon + label, called on error AND whenever a fresh goat form is prepared.
+// Photo slots. Every new goat gets three standard photos: 1 = from the front (to identify
+// the goat), 5 = from behind at hip height, 6 = straight down from above (the two views
+// used for grading). 2 and 3 are the old side/back photos: goats saved earlier keep them.
+// New slot numbers for behind and above keep old and new photos from being mixed up.
 const PHOTO_LABELS = {
-  1: { en: 'Photo 1 (Front)', hi: 'फोटो 1 (सामने)' },
-  2: { en: 'Photo 2 (Side)', hi: 'फोटो 2 (साइड से)' },
-  3: { en: 'Photo 3 (Back)', hi: 'फोटो 3 (पीछे से)' }
+  1: { en: 'From the front', hi: 'सामने से' },
+  2: { en: 'Side (old)', hi: 'साइड (पुरानी)' },
+  3: { en: 'Back (old)', hi: 'पीछे (पुरानी)' },
+  5: { en: 'From behind', hi: 'पीछे से' },
+  6: { en: 'From above', hi: 'ऊपर से' }
 };
+const STANDARD_PHOTO_SLOTS = [1, 5, 6];
+function photoSlotsFor(g) { return STANDARD_PHOTO_SLOTS.concat([2, 3].filter(i => g['photo_url_' + i])); }
+function photoLabel(idx) { return L(PHOTO_LABELS[idx].en, PHOTO_LABELS[idx].hi); }
+function countGoatPhotos(g) { return [1, 2, 3, 5, 6].filter(i => g['photo_url_' + i]).length; }
 function resetPhotoPlaceholder(idx) {
   const label = PHOTO_LABELS[idx];
   const placeholder = document.getElementById('photoPlaceholder'+idx);
@@ -3173,9 +3206,13 @@ function resetPhotoPlaceholder(idx) {
 
 let pendingQualityCheck = null; // { idx, compressed } while the retake/use-anyway prompt is open
 
-async function onPhotoSelected(e, idx) {
+function onPhotoSelected(e, idx) {
   const file = e.target.files[0];
-  if (!file) return;
+  e.target.value = ''; // so the same file can be picked again after a retake
+  if (file) processPhotoFile(file, idx);
+}
+
+async function processPhotoFile(file, idx) {
   const placeholder = document.getElementById('photoPlaceholder'+idx);
   placeholder.textContent = L('Processing…', 'प्रोसेस हो रहा है…');
   try {
@@ -3194,6 +3231,210 @@ async function onPhotoSelected(e, idx) {
   }
 }
 
+/* ═══════════════════════ LIVE CAMERA ═══════════════════════ */
+// Thresholds are the ones calibrated on real camp photos in the sales-camp-app project (pose.js).
+const LIVE_BLUR_MIN = 55;            // variance of the Laplacian on a 1:1 centre crop
+const LIVE_DARK_MIN = 45, LIVE_BRIGHT_MAX = 225;   // mean brightness, 0-255
+const LIVE_CAM_TEXT = {
+  1: { title: { en: 'Photo from the front', hi: 'सामने से फ़ोटो' },
+       tip: { en: "Stand 1.5 m in front, phone at the goat's head height. Face, ears and any tag or mark should be clear.", hi: 'बकरी के सामने 1.5 मीटर दूर, फ़ोन बकरी के सिर की ऊँचाई पर। चेहरा, कान और कोई टैग या निशान साफ़ दिखे।' }, guide: 'goat-front' },
+  5: { title: { en: 'Photo from behind', hi: 'पीछे से फ़ोटो' },
+       tip: { en: 'Stand 1.5 m directly behind the goat, phone at hip height. Blue line on the hip bones.', hi: 'बकरी के ठीक पीछे, 1.5 मीटर दूर, फ़ोन कूल्हे की ऊँचाई पर। नीली लाइन कूल्हे की हड्डियों पर।' }, guide: 'goat-rear' },
+  6: { title: { en: 'Photo from above', hi: 'ऊपर से फ़ोटो' },
+       tip: { en: 'Phone flat, pointing straight down over the middle of the back. Yellow line on the spine, blue line on the hips.', hi: 'फ़ोन सीधा नीचे, पीठ के बीच के ऊपर। पीली लाइन रीढ़ पर, नीली लाइन कूल्हे पर।' }, guide: 'goat-top' }
+};
+let liveCam = null; // { idx, stream, timer, work } while the camera is open
+
+function liveFrameIssues(video, work) {
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) return null;
+  // sharpness: Laplacian variance on a native-resolution centre crop (downscaling would hide blur)
+  const S = Math.min(240, vw, vh);
+  work.width = S; work.height = S;
+  const cx = work.getContext('2d', { willReadFrequently: true });
+  cx.drawImage(video, (vw - S) / 2, (vh - S) / 2, S, S, 0, 0, S, S);
+  const d = cx.getImageData(0, 0, S, S).data;
+  const lum = new Float32Array(S * S);
+  for (let i = 0, p = 0; i < d.length; i += 4, p++) lum[p] = 0.299 * d[i] + 0.587 * d[i + 1] + 0.114 * d[i + 2];
+  let sum = 0, sumSq = 0, n = 0;
+  for (let y = 1; y < S - 1; y++) for (let x = 1; x < S - 1; x++) {
+    const i = y * S + x, v = 4 * lum[i] - lum[i - 1] - lum[i + 1] - lum[i - S] - lum[i + S];
+    sum += v; sumSq += v * v; n++;
+  }
+  const blur = n ? sumSq / n - (sum / n) ** 2 : 0;
+  // brightness of the whole frame, on a tiny copy
+  work.width = 64; work.height = 48;
+  cx.drawImage(video, 0, 0, 64, 48);
+  const b = cx.getImageData(0, 0, 64, 48).data; let tot = 0;
+  for (let i = 0; i < b.length; i += 4) tot += 0.299 * b[i] + 0.587 * b[i + 1] + 0.114 * b[i + 2];
+  const mean = tot / (64 * 48);
+  const issues = [];
+  if (blur < LIVE_BLUR_MIN) issues.push({ hard: true, text: L('Blurred — wait for the goat to settle, hold steady','धुंधली है — बकरी के शांत होने का इंतज़ार करें, फ़ोन स्थिर रखें') });
+  if (mean < LIVE_DARK_MIN) issues.push({ hard: true, text: L('Too dark — move the goat into the light','बहुत अंधेरा है — बकरी को रोशनी में लाएँ') });
+  else if (mean > LIVE_BRIGHT_MAX) issues.push({ hard: false, text: L('Washed out — do not shoot into the sun','बहुत तेज़ रोशनी है — सूरज की तरफ़ से न खींचें') });
+  return issues;
+}
+
+function liveCamTick() {
+  if (!liveCam) return;
+  try {
+    const issues = liveFrameIssues(document.getElementById('liveCamVideo'), liveCam.work);
+    const msg = document.getElementById('liveCamMsg');
+    if (issues) {
+      msg.innerHTML = issues.length ? issues.map(i => (i.hard ? '● ' : '○ ') + i.text).join('<br>') : '<span style="color:#9BE8C0">✓ ' + L('Looks fine — take the photo','ठीक है — फ़ोटो लें') + '</span>';
+      document.getElementById('liveCamGuide').style.opacity = issues.length ? '.6' : '.3';
+    }
+  } catch (e) { /* a failed check must never stop the camera */ }
+  liveCam.timer = setTimeout(liveCamTick, 400);
+}
+
+async function openLiveCamera(idx) {
+  const fallback = () => document.getElementById('photoInputCamera' + idx).click();
+  if (!(navigator.mediaDevices && navigator.mediaDevices.getUserMedia)) { fallback(); return; }
+  let stream;
+  try {
+    stream = await navigator.mediaDevices.getUserMedia({ video: { facingMode: { ideal: 'environment' }, width: { ideal: 1280 } }, audio: false });
+  } catch (e) { console.warn('Live camera unavailable, using the photo picker', e); fallback(); return; }
+  const t = LIVE_CAM_TEXT[idx];
+  document.getElementById('liveCamTitle').textContent = L(t.title.en, t.title.hi);
+  document.getElementById('liveCamTip').textContent = L(t.tip.en, t.tip.hi);
+  document.getElementById('liveCamGuideUse').setAttribute('href', '#' + t.guide);
+  document.getElementById('liveCamMsg').textContent = '';
+  const video = document.getElementById('liveCamVideo');
+  video.srcObject = stream;
+  document.getElementById('liveCamOverlay').style.display = 'flex';
+  liveCam = { idx, stream, timer: null, work: document.createElement('canvas') };
+  try { await video.play(); } catch (e) { /* the tick loop copes */ }
+  liveCamTick();
+}
+
+function closeLiveCamera() {
+  if (!liveCam) return;
+  clearTimeout(liveCam.timer);
+  liveCam.stream.getTracks().forEach(tr => tr.stop()); // release the camera
+  document.getElementById('liveCamVideo').srcObject = null;
+  document.getElementById('liveCamOverlay').style.display = 'none';
+  liveCam = null;
+}
+
+function liveCamUseGallery() {
+  if (!liveCam) return;
+  const idx = liveCam.idx;
+  closeLiveCamera();
+  document.getElementById('photoInputGallery' + idx).click();
+}
+
+function liveCamCapture() {
+  if (!liveCam) return;
+  const video = document.getElementById('liveCamVideo'), idx = liveCam.idx;
+  const vw = video.videoWidth, vh = video.videoHeight;
+  if (!vw || !vh) { showToast(L('⚠️ Camera is not ready yet — wait a second and try again','⚠️ कैमरा अभी तैयार नहीं — एक सेकंड रुककर फिर कोशिश करें'), false); return; }
+  const c = document.createElement('canvas'); c.width = vw; c.height = vh;
+  c.getContext('2d').drawImage(video, 0, 0, vw, vh);
+  closeLiveCamera();
+  c.toBlob(blob => {
+    if (!blob) { showToast(L('⚠️ Could not take the photo — try again','⚠️ फोटो नहीं ली जा सकी — फिर कोशिश करें'), false); return; }
+    processPhotoFile(new File([blob], 'goat.jpg', { type: 'image/jpeg' }), idx);
+  }, 'image/jpeg', 0.9);
+}
+
+document.addEventListener('visibilitychange', () => { if (document.hidden) closeLiveCamera(); });
+
+function openPhotoGuide() { const o = document.getElementById('photoGuideOverlay'); o.style.display = 'block'; o.scrollTop = 0; }
+function closePhotoGuide() { document.getElementById('photoGuideOverlay').style.display = 'none'; }
+
+/* ═══════════════════════ PHOTO MODEL CHECK (admin only, test) ═══════════════════════ */
+// Runs the experimental photo model on photos that have already synced, on the admin's own device,
+// only when the button is tapped. Nothing is downloaded on a PS's phone and nothing is written to
+// the database. Results are remembered on this device so a photo is only checked once.
+const MODEL_CHECK_KEY = 'sc_model_check';
+const MODEL_CHECK_SLOTS = [5, 6];
+let modelCheckRunning = false;
+
+function loadPhotoModelScript() {
+  if (typeof PhotoModel !== 'undefined') return Promise.resolve();
+  return new Promise((resolve, reject) => {
+    const s = document.createElement('script'); s.src = 'photo_model.js';
+    s.onload = resolve; s.onerror = () => { s.remove(); reject(new Error('could not load photo_model.js')); };
+    document.head.appendChild(s);
+  });
+}
+
+async function runModelCheck() {
+  if (!isAdmin || modelCheckRunning) return;
+  const status = document.getElementById('modelCheckStatus');
+  const say = (en, hi) => { status.textContent = L(en, hi); };
+  if (!sb) { say('Not connected to the database.', 'डेटाबेस से जुड़ा नहीं है।'); return; }
+  modelCheckRunning = true;
+  document.getElementById('modelCheckBtn').disabled = true;
+  try {
+    say('Getting the photos…', 'फोटो ला रहे हैं…');
+    const { data, error } = await sb.from('goats').select('id,quality,ps_name,created_at,photo_url_5,photo_url_6')
+      .or('photo_url_5.not.is.null,photo_url_6.not.is.null').order('created_at', { ascending: false }).limit(200);
+    if (error) throw error;
+    const rows = data || [];
+    const saved = store.get(MODEL_CHECK_KEY, {});
+    renderModelCheck(rows, saved);
+    const todo = [];
+    rows.forEach(g => MODEL_CHECK_SLOTS.forEach(i => { const u = g['photo_url_' + i]; if (u && !saved[u]) todo.push(u); }));
+    if (todo.length) {
+      say('Preparing the model (first time: about 50 MB)…', 'मॉडल तैयार हो रहा है (पहली बार: लगभग 50 MB)…');
+      await loadPhotoModelScript();
+      await PhotoModel.load();
+    }
+    let failedCount = 0;
+    for (let n = 0; n < todo.length; n++) {
+      say('Checking photo ' + (n + 1) + ' of ' + todo.length + '… keep this screen open.', 'फोटो ' + (n + 1) + ' / ' + todo.length + ' जाँच रहे हैं… यह स्क्रीन खुली रखें।');
+      try {
+        const resp = await fetch(todo[n]);
+        if (!resp.ok) throw new Error('photo download ' + resp.status);
+        const res = await PhotoModel.analyse(await resp.blob());
+        saved[todo[n]] = res.found && res.guess ? { guess: res.guess, conf: res.conf } : { notFound: true };
+        store.set(MODEL_CHECK_KEY, saved);
+        renderModelCheck(rows, saved);
+      } catch (e) { console.error('Photo model check failed for', todo[n], e); failedCount++; }
+      await new Promise(r => setTimeout(r, 50)); // let the screen redraw between photos
+    }
+    if (!rows.length) say('No new-style photos yet. They appear after goats are saved with "from behind" or "from above" photos.', 'अभी नई फोटो नहीं हैं। "पीछे से" या "ऊपर से" फोटो वाले पशु सेव होने के बाद यहाँ दिखेंगे।');
+    else if (failedCount) say(failedCount + ' photo(s) could not be checked. Tap the button to try them again.', failedCount + ' फोटो जाँची नहीं जा सकीं। दोबारा कोशिश के लिए बटन दबाएँ।');
+    else say('Done.', 'पूरा हुआ।');
+  } catch (e) {
+    console.error('Photo model check failed', e);
+    say('Could not run the check: ' + (e && e.message ? e.message : e), 'जाँच नहीं हो सकी: ' + (e && e.message ? e.message : e));
+  } finally {
+    modelCheckRunning = false;
+    document.getElementById('modelCheckBtn').disabled = false;
+  }
+}
+
+function renderModelCheck(rows, saved) {
+  const safe = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const score = {}; MODEL_CHECK_SLOTS.forEach(i => { score[i] = { n: 0, ok: 0, first: 0 }; });
+  const list = rows.map(g => {
+    const cells = MODEL_CHECK_SLOTS.map(i => {
+      const u = g['photo_url_' + i];
+      if (!u) return '<div style="flex:1;"></div>';
+      const r = saved[u];
+      let text = L('waiting', 'बाकी');
+      if (r && r.notFound) text = L('no goat found', 'बकरी नहीं मिली');
+      else if (r) {
+        if (g.quality) { score[i].n++; if (r.guess === g.quality) score[i].ok++; if (g.quality === '1st') score[i].first++; }
+        text = safe(r.guess) + ' (' + Math.round(r.conf * 100) + '%) ' + (g.quality ? (r.guess === g.quality ? '✓' : '✗') : '');
+      }
+      return '<div style="flex:1; text-align:center; font-size:12px;"><img src="' + safe(u) + '" loading="lazy" alt="" style="width:100%; height:110px; object-fit:cover; border-radius:8px;">' +
+        '<div style="color:var(--grey-500);">' + photoLabel(i) + '</div><div style="font-weight:700;">' + text + '</div></div>';
+    }).join('');
+    return '<div class="card"><div style="font-size:13px; margin-bottom:6px;">' + L('Team grade: ', 'टीम का ग्रेड: ') + '<b>' + safe(g.quality || '—') + '</b> · ' +
+      safe(g.ps_name) + ' · ' + safe(new Date(g.created_at).toLocaleDateString('en-IN')) + '</div><div style="display:flex; gap:8px;">' + cells + '</div></div>';
+  }).join('');
+  const lines = MODEL_CHECK_SLOTS.filter(i => score[i].n).map(i => '<div><b>' + photoLabel(i) + ':</b> ' +
+    L('model right ' + score[i].ok + ' of ' + score[i].n + ' · always saying “1st” right ' + score[i].first + ' of ' + score[i].n,
+      'मॉडल सही ' + score[i].ok + ' / ' + score[i].n + ' · हमेशा “1st” कहने पर सही ' + score[i].first + ' / ' + score[i].n) + '</div>').join('');
+  document.getElementById('modelCheckSummary').innerHTML = lines ? '<div class="card" style="font-size:13px; line-height:1.7;">' + lines +
+    '<div style="font-size:11.5px; color:var(--grey-500); margin-top:6px;">' + L('The model is useful only if it beats “always 1st”, over 100 goats or more.', 'मॉडल तभी काम का है जब 100 या ज़्यादा पशुओं पर वह “हमेशा 1st” से बेहतर हो।') + '</div></div>' : '';
+  document.getElementById('modelCheckList').innerHTML = list;
+}
+
 function acceptPhoto(idx, compressed) {
   const preview = document.getElementById('photoPreview'+idx);
   const placeholder = document.getElementById('photoPlaceholder'+idx);
@@ -3203,10 +3444,6 @@ function acceptPhoto(idx, compressed) {
   preview.style.display = 'block';
   preview.setAttribute('data-photo', '1');
   placeholder.style.display = 'none';
-  // AI quality check runs once — only after all 3 angles are captured
-  if (capturedPhotos[1] && capturedPhotos[2] && capturedPhotos[3]) {
-    analyzePhotoQuality();
-  }
 }
 
 function showPhotoQualityWarning(idx, assessment) {
@@ -3215,7 +3452,7 @@ function showPhotoQualityWarning(idx, assessment) {
   if (assessment.dark) reasons.push(L('looks too dark','बहुत अंधेरी लग रही है'));
   if (assessment.tooLight) reasons.push(L('looks washed out','बहुत ज़्यादा उजली लग रही है'));
   document.getElementById('photoQualityMsg').textContent =
-    L('Photo ','फोटो ') + idx + ' ' + reasons.join(L(' and ',' और ')) + L('. Retake for a clearer shot, or use it anyway.','। बेहतर फोटो के लिए फिर लें, या इसे वैसे ही उपयोग करें।');
+    photoLabel(idx) + ': ' + L('photo ','फोटो ') + reasons.join(L(' and ',' और ')) + L('. Retake for a clearer shot, or use it anyway.','। बेहतर फोटो के लिए फिर लें, या इसे वैसे ही उपयोग करें।');
   document.getElementById('photoQualityOverlay').style.display = 'flex';
 }
 
@@ -3225,7 +3462,7 @@ function retakePhoto() {
   document.getElementById('photoQualityOverlay').style.display = 'none';
   pendingQualityCheck = null;
   resetPhotoPlaceholder(idx);
-  document.getElementById('photoInput'+idx).value = '';
+  openLiveCamera(idx);
 }
 
 function useAnywayPhoto() {
@@ -3234,99 +3471,6 @@ function useAnywayPhoto() {
   document.getElementById('photoQualityOverlay').style.display = 'none';
   pendingQualityCheck = null;
   acceptPhoto(idx, compressed);
-}
-
-function blobToBase64(blob) {
-  return new Promise((resolve, reject) => {
-    const reader = new FileReader();
-    reader.onload = () => resolve(reader.result);
-    reader.onerror = reject;
-    reader.readAsDataURL(blob);
-  });
-}
-
-/* ═══════════════════════ AI QUALITY GRADING (direct call to our own classifier) ═══════════════════════
-   Sends the first (Front) angle photo to our trained model and shows its
-   grade + confidence. Any failure here is shown on-screen (not just
-   console.error) and saved to sc_last_ai_error so it's visible later in
-   Settings too — PS phones are the only place this ever runs, and there's
-   no DevTools console to check there. */
-function recordAiError(detail) {
-  store.set('sc_last_ai_error', { detail, at: new Date().toISOString() });
-}
-
-// Free-tier hosting spins down after inactivity — pinging the health check
-// on page load gets it waking up before the PS has finished taking photos,
-// so the real /predict call is hopefully hitting a warm server.
-function warmUpAiService() {
-  if (!AI_QUALITY_HEALTH_URL) return;
-  fetch(AI_QUALITY_HEALTH_URL).catch(() => {});
-}
-
-async function analyzePhotoQuality() {
-  if (!AI_QUALITY_API_URL || AI_QUALITY_API_URL.startsWith('PASTE_')) return; // AI suggestion off until admin sets this up
-
-  const row = document.getElementById('aiQualityRow');
-  const label = document.getElementById('aiQualityLabel');
-  row.classList.remove('hidden');
-  label.innerHTML = '<span class="spinner"></span> ' + L('AI analyzing... (can take up to a minute if the server was asleep)', 'AI विश्लेषण हो रहा है... (सर्वर सो रहा हो तो एक मिनट तक लग सकता है)');
-
-  try {
-    const dataUrl = await blobToBase64(capturedPhotos[1]);
-    const imageBase64 = dataUrl.split(',')[1];
-    const resp = await fetch(AI_QUALITY_API_URL, {
-      method: 'POST',
-      headers: { 'Content-Type': 'application/json' },
-      body: JSON.stringify({ image: imageBase64 })
-    });
-
-    if (!resp.ok) {
-      const bodyText = await resp.text().catch(() => '');
-      recordAiError('HTTP ' + resp.status + ' from AI service' + (bodyText ? (': ' + bodyText.slice(0,200)) : ''));
-      label.textContent = L('⚠️ AI check failed (see Settings for details)', '⚠️ AI जांच विफल (विवरण के लिए Settings देखें)');
-      return;
-    }
-    const result = await resp.json();
-    const q = result.grade || null;
-    // The old Claude-based check could also flag "this photo looks unclear"
-    // as a bonus from the same call — a narrow classifier can't do that kind
-    // of open-ended visual check, so that note is gone. The on-device
-    // blur/darkness check (assessPhotoQuality, right after each photo is
-    // taken) is separate from this API call entirely and still runs as before.
-    document.getElementById('aiPhotoIssueNote').classList.add('hidden');
-
-    if (q) {
-      aiSuggestedQuality = q;
-      const qLabels = {'1st':L('First (1st)','पहली (1st)'),'2nd':L('Second (2nd)','दूसरी (2nd)'),'3rd':L('Third (3rd)','तीसरी (3rd)')};
-      const confPart = result.confidence_pct ? ' (' + result.confidence_pct + ')' : '';
-      label.textContent = L('AI suggestion: ','AI सुझाव: ') + qLabels[q] + confPart;
-      // Also shown right under the Quality dropdown itself, not just up here
-      // in the photo card — stays visible regardless of scroll position, and
-      // regardless of whether the dropdown is later changed away from it.
-      const note = document.getElementById('aiQualityNote');
-      note.textContent = L('🤖 AI suggested: ','🤖 AI ने सुझाया: ') + qLabels[q] + confPart;
-      note.classList.remove('hidden');
-      if (!document.getElementById('gQuality').value) {
-        document.getElementById('gQuality').value = q;
-        recalcAddGoat();
-      }
-    } else {
-      recordAiError('AI service responded but no grade could be read from the reply');
-      label.textContent = L('⚠️ AI could not judge quality this time (see Settings)', '⚠️ इस बार AI क्वालिटी तय नहीं कर पाया (Settings देखें)');
-    }
-  } catch (err) {
-    recordAiError('Network/JS error: ' + (err && err.message ? err.message : String(err)));
-    label.textContent = L('⚠️ AI check failed (see Settings for details)', '⚠️ AI जांच विफल (विवरण के लिए Settings देखें)');
-  }
-}
-
-function acceptAIQuality() {
-  if (aiSuggestedQuality) {
-    document.getElementById('gQuality').value = aiSuggestedQuality;
-    recalcAddGoat();
-    document.getElementById('aiQualityRow').classList.add('hidden');
-    showToast(L('✓ AI quality accepted','✓ AI क्वालिटी स्वीकार की गई'), true);
-  }
 }
 
 // The ONE place the price for the animal on the Add Goat form is worked out:
@@ -3452,7 +3596,6 @@ async function saveGoat() {
     height_cm: parseFloat(document.getElementById('gHt5').value) || null,
     rump_width: parseFloat(document.getElementById('gRw5').value) || null,
     paunch_girth: parseFloat(document.getElementById('gPg5').value) || null,
-    ai_quality_suggested: aiSuggestedQuality || null,
     category: quote.category.key, rate_per_kg: quote.rate, buffer: quote.buffer,
     expert_price: expertPrice, discounted_expert_price: discountedExpertPrice, final_price: finalPrice,
     weight_out_of_range: !!quote.category.outOfRange,
