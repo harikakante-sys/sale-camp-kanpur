@@ -245,6 +245,7 @@
   <div style="position:relative;flex:1;min-height:0;">
     <video id="liveCamVideo" playsinline muted style="width:100%;height:100%;object-fit:cover;display:block;"></video>
     <svg id="liveCamGuide" viewBox="0 0 58 80" preserveAspectRatio="xMidYMid meet" style="position:absolute;left:8%;top:5%;width:84%;height:90%;pointer-events:none;color:#fff;opacity:.4;"><use id="liveCamGuideUse" href="#goat-rear"/></svg>
+    <div id="liveCamTilt" role="alert" style="display:none;position:absolute;left:12px;right:12px;top:12px;padding:12px;border-radius:10px;background:#FFD54F;color:#000;font-size:16px;font-weight:700;text-align:center;"></div>
     <div id="liveCamMsg" style="position:absolute;left:0;right:0;bottom:0;padding:10px 12px;color:#fff;font-size:13px;line-height:1.5;background:rgba(0,0,0,.55);"></div>
   </div>
   <div style="padding:14px;display:flex;gap:18px;justify-content:center;align-items:center;">
@@ -352,7 +353,14 @@
 <div class="screen" id="screen-newhousehold">
   <div class="back-row"><div class="back-ic" onclick="showScreen('campdetail')">←</div><div><div class="scr-title" data-en="New household" data-hi="नया घर">नया घर</div></div></div>
   <div class="card">
-    <div class="field"><label class="req" data-en="Household name" data-hi="घर का नाम">घर का नाम</label><input type="text" id="hhName" data-ph-en="Enter name" data-ph-hi="नाम लिखें" placeholder="नाम लिखें"></div>
+    <div style="font-size:12.5px; color:var(--grey-500); margin-bottom:8px;" data-en="Enter at least one of the two names. Both is better." data-hi="दोनों में से कम से कम एक नाम ज़रूर भरें। दोनों भरें तो अच्छा।">दोनों में से कम से कम एक नाम ज़रूर भरें। दोनों भरें तो अच्छा।</div>
+    <div class="field"><label data-en="Didi's name (wife)" data-hi="दीदी (पत्नी) का नाम">दीदी (पत्नी) का नाम</label>
+      <div style="display:flex; gap:8px;"><input type="text" id="hhDidi" autocomplete="off" style="flex:1; min-width:0;"><button type="button" class="btn-secondary" id="hhDidiMic" style="margin:0; width:auto; flex:none; padding:0 14px;" aria-label="Voice" onclick="toggleMic('hhDidi')">🎤</button></div></div>
+    <div class="field"><label data-en="Husband's name" data-hi="पति का नाम">पति का नाम</label>
+      <div style="display:flex; gap:8px;"><input type="text" id="hhHusband" autocomplete="off" style="flex:1; min-width:0;"><button type="button" class="btn-secondary" id="hhHusbandMic" style="margin:0; width:auto; flex:none; padding:0 14px;" aria-label="Voice" onclick="toggleMic('hhHusband')">🎤</button></div></div>
+    <div class="field"><label class="req" data-en="Village" data-hi="गांव">गांव</label>
+      <div style="display:flex; gap:8px;"><input type="text" id="hhVillage" autocomplete="off" style="flex:1; min-width:0;" oninput="renderVillagePicks()"><button type="button" class="btn-secondary" id="hhVillageMic" style="margin:0; width:auto; flex:none; padding:0 14px;" aria-label="Voice" onclick="toggleMic('hhVillage')">🎤</button></div>
+      <div id="hhVillagePicks" style="display:flex; flex-wrap:wrap; gap:6px; margin-top:6px;"></div></div>
     <div class="field"><label data-en="Mobile number" data-hi="मोबाइल नंबर">मोबाइल नंबर</label><input type="tel" id="hhMobile" data-ph-en="10-digit number" data-ph-hi="10 अंकों का नंबर" placeholder="10 अंकों का नंबर"></div>
     <div class="field"><label class="req" data-en="How many goats to sell" data-hi="कितनी बकरियां बेचनी हैं">कितनी बकरियां बेचनी हैं</label><input type="number" id="hhExpected" min="1" data-ph-en="e.g. 3" data-ph-hi="जैसे 3" placeholder="जैसे 3"></div>
   </div>
@@ -375,7 +383,7 @@
     <div class="card-title" data-en="What the household is asking (optional)" data-hi="घर क्या माँग रहा है (वैकल्पिक)">घर क्या माँग रहा है (वैकल्पिक)</div>
     <div class="field"><label data-en="Asking price (₹)" data-hi="माँगा गया दाम (₹)">माँगा गया दाम (₹)</label><input type="number" inputmode="numeric" min="0" id="hhAskPrice" oninput="onHouseholdAskInput()" onchange="syncHouseholdAsk()"></div>
     <div class="field" style="margin-bottom:6px;"><label data-en="Note" data-hi="नोट">नोट</label><textarea id="hhAskNote" rows="3" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid var(--grey-300); border-radius:8px; font-family:inherit; font-size:15px;" oninput="onHouseholdAskInput()" onchange="syncHouseholdAsk()"></textarea></div>
-    <button type="button" class="btn-secondary" id="hhMicBtn" style="margin:0;" onclick="toggleNoteMic()" data-en="🎤 Speak to write" data-hi="🎤 बोलकर लिखें">🎤 बोलकर लिखें</button>
+    <button type="button" class="btn-secondary" id="hhMicBtn" style="margin:0;" onclick="toggleMic('hhAskNote')" data-en="🎤 Speak to write" data-hi="🎤 बोलकर लिखें">🎤 बोलकर लिखें</button>
     <div id="hhAskSaved" style="font-size:12px; color:var(--grey-500); margin-top:6px;"></div>
   </div>
   <button class="btn-secondary" id="btnShareWhatsapp" onclick="shareHouseholdOnWhatsApp()" style="display:none; margin-top:6px;">📲 <span data-en="Share on WhatsApp" data-hi="WhatsApp पर भेजें">WhatsApp पर भेजें</span></button>
@@ -1125,7 +1133,7 @@ async function refreshCloudData() {
     if (cloudHh) {
       const cloudHhIds = new Set(cloudHh.map(h => h.id));
       households = [...cloudHh, ...households.filter(h => !cloudHhIds.has(h.id))];
-      applyUnsyncedHouseholdAsk();
+      applyUnsyncedHouseholdEdits(households);
       store.set('sc_households', households);
     }
 
@@ -1183,7 +1191,8 @@ function changePSUser() {
 
 /* ═══════════════════════ SCREEN NAV ═══════════════════════ */
 function showScreen(name) {
-  if (name !== 'householddetail') { stopNoteMic(); syncHouseholdAsk(); }
+  if (name !== 'householddetail') { stopMic(); syncHouseholdAsk(); }
+  if (name === 'newhousehold') renderVillagePicks();
   document.getElementById('toast').classList.remove('show'); // a message about the screen you're leaving shouldn't bleed onto the next one
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
@@ -1585,19 +1594,58 @@ function completeCamp() {
 }
 
 /* ═══════════════════════ HOUSEHOLDS ═══════════════════════ */
+// Stored as the household's name everywhere, so it always says whose name it is.
+const tidyText = v => String(v || '').replace(/\s+/g, ' ').trim();
+function householdName(didi, husband) {
+  return [didi && 'दीदी: ' + didi, husband && 'पति: ' + husband].filter(Boolean).join(' · ');
+}
+
+// Villages typed before, most used first, one spelling each. `typed` narrows the list.
+function villageSuggestions(villages, typed) {
+  const groups = {};
+  villages.map(tidyText).filter(Boolean).forEach(v => {
+    const g = groups[v.toLowerCase()] = groups[v.toLowerCase()] || { total: 0, spellings: {} };
+    g.total++; g.spellings[v] = (g.spellings[v] || 0) + 1;
+  });
+  const q = tidyText(typed).toLowerCase();
+  return Object.keys(groups).filter(k => k !== q && k.includes(q))
+    .sort((a, b) => groups[b].total - groups[a].total)
+    .map(k => Object.keys(groups[k].spellings).sort((a, b) => groups[k].spellings[b] - groups[k].spellings[a])[0])
+    .slice(0, 6);
+}
+
+function renderVillagePicks() {
+  const mine = new Set(camps.filter(c => ps && c.ps_name === ps.name).map(c => c.id));
+  const picks = villageSuggestions(households.filter(h => mine.has(h.camp_id)).map(h => h.village), document.getElementById('hhVillage').value);
+  const box = document.getElementById('hhVillagePicks');
+  box.innerHTML = '';
+  picks.forEach(v => {
+    const b = document.createElement('button');
+    b.type = 'button'; b.className = 'chip'; b.textContent = v;
+    b.style.cssText = 'border:1px solid var(--grey-300); background:#fff; color:var(--green-dark); cursor:pointer; font-size:14px; padding:7px 12px;';
+    b.onclick = () => { document.getElementById('hhVillage').value = v; renderVillagePicks(); };
+    box.appendChild(b);
+  });
+}
+
 function createHousehold() {
-  const hh_name = document.getElementById('hhName').value.trim();
-  if (!hh_name) { showToast(L('⚠️ Enter the household name','⚠️ घर का नाम भरें'), false); return; }
+  const didi_name = tidyText(document.getElementById('hhDidi').value);
+  const husband_name = tidyText(document.getElementById('hhHusband').value);
+  const village = tidyText(document.getElementById('hhVillage').value);
+  if (!didi_name && !husband_name) { showToast(L("⚠️ Enter the Didi's name or the husband's name",'⚠️ दीदी का नाम या पति का नाम भरें'), false); return; }
+  if (!village) { showToast(L('⚠️ Enter the village','⚠️ गांव का नाम भरें'), false); return; }
   const mobileRaw = document.getElementById('hhMobile').value.trim();
   if (mobileRaw && !/^\d{10}$/.test(mobileRaw)) { showToast(L('⚠️ Mobile number must be exactly 10 digits','⚠️ मोबाइल नंबर ठीक 10 अंकों का होना चाहिए'), false); return; }
   const mobile = mobileRaw || null;
   const expected = parseInt(document.getElementById('hhExpected').value) || null;
   if (!expected || expected < 1) { showToast(L('⚠️ Enter how many goats to sell','⚠️ कितनी बकरियां बेचनी हैं भरें'), false); return; }
-  const hh = { id: crypto.randomUUID(), camp_id: currentCampId, hh_name, mobile, expected_goat_count: expected };
+  stopMic();
+  const hh = { id: crypto.randomUUID(), camp_id: currentCampId, hh_name: householdName(didi_name, husband_name),
+    didi_name: didi_name || null, husband_name: husband_name || null, village, mobile, expected_goat_count: expected };
   households.push(hh);
   store.set('sc_households', households);
   queueWrite('insert', 'households', hh);
-  document.getElementById('hhName').value = ''; document.getElementById('hhMobile').value = ''; document.getElementById('hhExpected').value = '';
+  ['hhDidi','hhHusband','hhVillage','hhMobile','hhExpected'].forEach(id => document.getElementById(id).value = '');
   currentHouseholdId = hh.id;
   showScreen('householddetail');
 }
@@ -1608,7 +1656,7 @@ function renderHouseholdDetail() {
   const h = households.find(x => x.id === currentHouseholdId);
   if (!h) { showScreen('campdetail'); return; }
   document.getElementById('hdName').textContent = h.hh_name;
-  document.getElementById('hdMeta').textContent = h.mobile || L('No mobile number','मोबाइल नहीं');
+  document.getElementById('hdMeta').textContent = (h.village ? h.village + ' · ' : '') + (h.mobile || L('No mobile number','मोबाइल नहीं'));
   // Sorted by actual creation time, not array order — array order isn't
   // reliable once cloud-synced data merges in (Supabase returns rows in no
   // guaranteed order), so this was previously the only thing standing
@@ -1753,40 +1801,56 @@ function csvCell(val) {
 
 const RESP_LABELS_CSV = { interested: 'Interested / इच्छुक', awaited: 'Awaited / सोच रहे', not_interested: 'Not interested / अनिच्छुक' };
 
-const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)','Household asking price (₹)','Household note'];
+const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)','Household asking price (₹)','Household note','Didi name (wife)','Husband name','Household village'];
 
 // One row per goat, plus one row for any household with zero goats added
 // yet. A flat table like this is what's actually useful to filter/sort in
 // Excel, rather than the grouped text format used for the WhatsApp share.
 // entries: [{ camp, hh, goats }] — shared by the camp screen and the admin
 // dashboard so both produce exactly the same columns.
-function householdsCsvText(entries) {
-  const rows = [HOUSEHOLD_CSV_HEADER];
+const HOUSEHOLD_MONEY_HEADER = ['Household original price (₹)','Household adjusted price (₹)','Buyer price (₹)','Margin (₹)'];
+
+// withMoney adds the buyer price and margin: admin downloads only.
+function householdsCsvText(entries, withMoney) {
+  const rows = [withMoney ? HOUSEHOLD_CSV_HEADER.concat(HOUSEHOLD_MONEY_HEADER) : HOUSEHOLD_CSV_HEADER];
   const castratedLabel = (g) => g.castrated == null ? '' : (g.castrated ? 'Castrated' : 'Not castrated');
   entries.forEach(({ camp: c, hh: h, goats: hGoats }) => {
     const sorted = hGoats.slice().sort((a,b) => new Date(a.created_at||0) - new Date(b.created_at||0));
     if (!sorted.length) {
-      rows.push(householdAskCells([c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||''], h));
+      rows.push(householdCells([c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||''], h, true));
     } else {
       sorted.forEach((g, i) => {
-        rows.push(householdAskCells([
+        rows.push(householdCells([
           c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'',
           i+1, categoryLabelFlagged(g.category, g.weight_out_of_range), castratedLabel(g), g.quality||'', Math.round(g.weight_kg), g.final_price,
           RESP_LABELS_CSV[g.hh_response] || g.hh_response,
           g.collection_weight_kg ?? '', g.mandi_weight_kg ?? '', g.mandi_sale_price ?? '', colorCsvLabel(g.color), g.original_price ?? ''
-        ], i === 0 ? h : null));
+        ], h, i === 0));
       });
     }
   });
+  if (withMoney) {
+    let r = 1;
+    entries.forEach(({ hh: h, goats: hGoats }) => {
+      const m = householdMoney(h, hGoats);
+      const count = Math.max(hGoats.length, 1);
+      for (let i = 0; i < count; i++, r++) {
+        rows[r] = rows[r].concat(i === 0 && m ? [m.original, m.adjusted, m.buyer ?? '', m.margin ?? ''] : ['', '', '', '']);
+      }
+    });
+  }
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n');
 }
 
-// Household-level values go on that household's first row only, so adding up the column in Excel stays right.
-function householdAskCells(row, h) {
-  const base = row.slice(0, HOUSEHOLD_CSV_HEADER.length - 2);
-  while (base.length < HOUSEHOLD_CSV_HEADER.length - 2) base.push('');
-  const note = h && h.hh_note ? h.hh_note : '';
-  return base.concat([h && h.asking_price != null ? h.asking_price : '', /^[=+\-@]/.test(note) ? "'" + note : note]); // a note must not run as an Excel formula
+// Names and village repeat on every row (for filtering). Asking price and note go on the first row
+// only, so adding up the column in Excel stays right.
+function householdCells(row, h, first) {
+  const width = HOUSEHOLD_CSV_HEADER.length - 5;
+  const base = row.slice(0, width);
+  while (base.length < width) base.push('');
+  const text = v => /^[=+\-@]/.test(v || '') ? "'" + v : (v || ''); // typed text must not run as an Excel formula
+  return base.concat([first && h.asking_price != null ? h.asking_price : '', first ? text(h.hh_note) : '',
+    text(h.didi_name), text(h.husband_name), text(h.village)]);
 }
 
 function saveCsvFile(csv, filename) {
@@ -2169,6 +2233,7 @@ async function refreshAdminData(fromStr, toStr) {
       sb.from('goats').select('*').in('camp_id', campIds)
     ]);
     adminHouseholds = hh_ || [];
+    applyUnsyncedHouseholdEdits(adminHouseholds);
     adminGoats = goats_ || [];
     return true;
   } catch (e) { return false; }
@@ -2263,7 +2328,6 @@ async function renderAdminDashboard() {
   adminViewZeroGoatHouseholds = zeroGoatHhInList;
   adminViewHhById = hhById;
   adminViewCampById = campById;
-  body.insertAdjacentHTML('beforeend', adminAskingHtml(hhInView, campById));
   adminViewFilterLabel = (filterPs || L('All PS','सभी PS')) + ' · ' + filterFrom + ' → ' + filterTo + ' · ' + (filterView === 'all' ? L('All households','सभी घर') : L('Said yes','इच्छुक'));
 
   const respLabelsAdmin = { interested: L('Interested','इच्छुक'), awaited: L('Awaited','सोच रहे'), not_interested: L('Not interested','अनिच्छुक') };
@@ -2281,6 +2345,8 @@ async function renderAdminDashboard() {
       <div><strong>${L('All goats (weighed)','सभी पशु (तौले गए)')}: ${totalGoats}</strong> — ${splitText(sexSplit(goatsInView))}</div>
       <div><strong>${L('Said yes','इच्छुक पशु')}: ${interestedGoats.length}</strong> — ${splitText(sexSplit(interestedGoats))}</div>
     </div>
+    <div class="card" id="adminMoneyTotals" style="margin-bottom:14px; padding:12px 14px; font-size:13px; line-height:1.8;">${adminMoneyTotalsHtml()}</div>
+    ${adminHouseholdsHtml(hhInView, goatsInView, campById)}
     ${(goatsForList.length || zeroGoatHhInList.length) ? `
     <div class="row2" style="gap:8px; margin-bottom:8px;">
       <button class="btn-secondary" onclick="shareAdminInterestedListOnWhatsApp()">📲 <span data-en="Share list" data-hi="सूची भेजें">सूची भेजें</span></button>
@@ -2426,7 +2492,7 @@ function downloadAdminHouseholdsCsv(onlyInterested) {
     showToast(onlyInterested ? L('⚠️ No interested households to download yet','⚠️ अभी डाउनलोड करने के लिए कोई इच्छुक घर नहीं') : L('⚠️ No households in this range','⚠️ इस सीमा में कोई घर नहीं'), false);
     return;
   }
-  saveCsvFile(householdsCsvText(entries), (onlyInterested ? 'interested-households-' : 'households-') + new Date().toISOString().slice(0,10) + '.csv');
+  saveCsvFile(householdsCsvText(entries, true), (onlyInterested ? 'interested-households-' : 'households-') + new Date().toISOString().slice(0,10) + '.csv');
 }
 
 /* ═══════════════════════ MANAGE PS (admin-only) ═══════════════════════
@@ -3257,12 +3323,35 @@ const LIVE_BLUR_MIN = 55;            // variance of the Laplacian on a 1:1 centr
 const LIVE_DARK_MIN = 45, LIVE_BRIGHT_MAX = 225;   // mean brightness, 0-255
 const LIVE_CAM_TEXT = {
   1: { title: { en: 'Photo from the front', hi: 'सामने से फ़ोटो' },
-       tip: { en: "Stand 1.5 m in front, phone at the goat's head height. Face, ears and any tag or mark should be clear.", hi: 'बकरी के सामने 1.5 मीटर दूर, फ़ोन बकरी के सिर की ऊँचाई पर। चेहरा, कान और कोई टैग या निशान साफ़ दिखे।' }, guide: 'goat-front' },
+       tip: { en: "Sit down to the goat's face. Phone upright. Face, ears and any tag should be clear.", hi: 'बकरी के चेहरे की ऊँचाई तक बैठें। फ़ोन सीधा खड़ा रखें। चेहरा, कान और टैग साफ़ दिखे।' }, guide: 'goat-front' },
   5: { title: { en: 'Photo from behind', hi: 'पीछे से फ़ोटो' },
-       tip: { en: 'Stand 1.5 m directly behind the goat, phone at hip height. Blue line on the hip bones.', hi: 'बकरी के ठीक पीछे, 1.5 मीटर दूर, फ़ोन कूल्हे की ऊँचाई पर। नीली लाइन कूल्हे की हड्डियों पर।' }, guide: 'goat-rear' },
+       tip: { en: 'Sit down behind the goat. Phone upright, level with the hips. Goat should fill the outline.', hi: 'बकरी के ठीक पीछे बैठें। फ़ोन सीधा खड़ा, कूल्हे की ऊँचाई पर। बकरी आकृति को भर दे।' }, guide: 'goat-rear' },
   6: { title: { en: 'Photo from above', hi: 'ऊपर से फ़ोटो' },
-       tip: { en: 'Phone flat, pointing straight down over the middle of the back. Yellow line on the spine, blue line on the hips.', hi: 'फ़ोन सीधा नीचे, पीठ के बीच के ऊपर। पीली लाइन रीढ़ पर, नीली लाइन कूल्हे पर।' }, guide: 'goat-top' }
+       tip: { en: 'Step beside the goat. Phone flat over the middle of its back. Goat should fill the outline.', hi: 'बकरी के बगल में आएँ। फ़ोन पीठ के बीच के ऊपर, सपाट रखें। बकरी आकृति को भर दे।' }, guide: 'goat-top' }
 };
+
+// How far below level the camera is pointing: 0 = straight ahead, 90 = straight down.
+// Worked out from the phone's tilt sensor, so it is the same upright or sideways.
+const LIVE_TILT_MAX_LEVEL = 30; // front and behind: more than this is looking down on the goat
+const LIVE_TILT_MIN_TOP = 60;   // above: less than this is a slanted view of the back
+function cameraDownAngle(beta, gamma) {
+  if (beta == null || gamma == null) return null;
+  const rad = Math.PI / 180;
+  return Math.asin(Math.max(-1, Math.min(1, Math.cos(beta * rad) * Math.cos(gamma * rad)))) / rad;
+}
+function tiltWarning(idx, angle) {
+  if (angle == null) return null; // no sensor: say nothing
+  if (idx === 6) return angle < LIVE_TILT_MIN_TOP ? L('📱 Hold the phone flat, over the back', '📱 फ़ोन सपाट रखें, पीठ के ऊपर') : null;
+  return angle > LIVE_TILT_MAX_LEVEL ? L('📱 Sit down and hold the phone upright', '📱 नीचे बैठें, फ़ोन सीधा खड़ा रखें') : null;
+}
+function onCameraTilt(e) {
+  if (!liveCam) return;
+  liveCam.tiltText = tiltWarning(liveCam.idx, cameraDownAngle(e.beta, e.gamma));
+  const box = document.getElementById('liveCamTilt');
+  box.textContent = liveCam.tiltText || '';
+  box.style.display = liveCam.tiltText ? 'block' : 'none';
+}
+
 let liveCam = null; // { idx, stream, timer, work } while the camera is open
 
 function liveFrameIssues(video, work) {
@@ -3301,7 +3390,7 @@ function liveCamTick() {
     const issues = liveFrameIssues(document.getElementById('liveCamVideo'), liveCam.work);
     const msg = document.getElementById('liveCamMsg');
     if (issues) {
-      msg.innerHTML = issues.length ? issues.map(i => (i.hard ? '● ' : '○ ') + i.text).join('<br>') : '<span style="color:#9BE8C0">✓ ' + L('Looks fine — take the photo','ठीक है — फ़ोटो लें') + '</span>';
+      msg.innerHTML = issues.length ? issues.map(i => (i.hard ? '● ' : '○ ') + i.text).join('<br>') : liveCam.tiltText ? '' : '<span style="color:#9BE8C0">✓ ' + L('Looks fine — take the photo','ठीक है — फ़ोटो लें') + '</span>';
       document.getElementById('liveCamGuide').style.opacity = issues.length ? '.6' : '.3';
     }
   } catch (e) { /* a failed check must never stop the camera */ }
@@ -3323,7 +3412,8 @@ async function openLiveCamera(idx) {
   const video = document.getElementById('liveCamVideo');
   video.srcObject = stream;
   document.getElementById('liveCamOverlay').style.display = 'flex';
-  liveCam = { idx, stream, timer: null, work: document.createElement('canvas') };
+  liveCam = { idx, stream, timer: null, tiltText: null, work: document.createElement('canvas') };
+  window.addEventListener('deviceorientation', onCameraTilt);
   try { await video.play(); } catch (e) { /* the tick loop copes */ }
   liveCamTick();
 }
@@ -3331,6 +3421,8 @@ async function openLiveCamera(idx) {
 function closeLiveCamera() {
   if (!liveCam) return;
   clearTimeout(liveCam.timer);
+  window.removeEventListener('deviceorientation', onCameraTilt);
+  document.getElementById('liveCamTilt').style.display = 'none';
   liveCam.stream.getTracks().forEach(tr => tr.stop()); // release the camera
   document.getElementById('liveCamVideo').srcObject = null;
   document.getElementById('liveCamOverlay').style.display = 'none';
@@ -3351,7 +3443,9 @@ function liveCamCapture() {
   if (!vw || !vh) { showToast(L('⚠️ Camera is not ready yet — wait a second and try again','⚠️ कैमरा अभी तैयार नहीं — एक सेकंड रुककर फिर कोशिश करें'), false); return; }
   const c = document.createElement('canvas'); c.width = vw; c.height = vh;
   c.getContext('2d').drawImage(video, 0, 0, vw, vh);
+  const badAngle = liveCam.tiltText;
   closeLiveCamera();
+  if (badAngle) showToast(L('⚠️ The angle was not right. Please take it again.', '⚠️ कोण सही नहीं था। कृपया दोबारा फ़ोटो लें।'), false);
   c.toBlob(blob => {
     if (!blob) { showToast(L('⚠️ Could not take the photo — try again','⚠️ फोटो नहीं ली जा सकी — फिर कोशिश करें'), false); return; }
     processPhotoFile(new File([blob], 'goat.jpg', { type: 'image/jpeg' }), idx);
@@ -3465,7 +3559,7 @@ function renderHouseholdAsk(h, goatCount) {
   card.style.display = (goatCount || h.asking_price != null || h.hh_note) ? 'block' : 'none';
   const price = document.getElementById('hhAskPrice'), note = document.getElementById('hhAskNote');
   const other = card.dataset.hh !== h.id;
-  if (other) { stopNoteMic(); card.dataset.hh = h.id; document.getElementById('hhAskSaved').textContent = ''; }
+  if (other) { stopMic(); card.dataset.hh = h.id; document.getElementById('hhAskSaved').textContent = ''; }
   // never overwrite a box the PS is typing in
   if (other || document.activeElement !== price) price.value = h.asking_price ?? '';
   if (other || document.activeElement !== note) note.value = h.hh_note || '';
@@ -3478,23 +3572,25 @@ function onHouseholdAskInput() {
   h.asking_price = n > 0 ? n : null;
   h.hh_note = document.getElementById('hhAskNote').value.trim() || null;
   store.set('sc_households', households);
-  queueHouseholdAsk(h);
+  queueHouseholdEdit(h.id, { asking_price: h.asking_price ?? null, hh_note: h.hh_note || null });
   document.getElementById('hhAskSaved').textContent = L('✓ Saved', '✓ सेव हो गया');
   clearTimeout(hhAskTimer);
   hhAskTimer = setTimeout(syncHouseholdAsk, 2000);
 }
 
 // One waiting queue entry per household, always holding the newest values.
-function queueHouseholdAsk(h) {
-  const data = { id: h.id, asking_price: h.asking_price ?? null, hh_note: h.hh_note || null };
-  const mine = p => p.table === 'households' && p.data.id === h.id;
+function queueHouseholdEdit(id, fields) {
+  const mine = p => p.table === 'households' && p.data.id === id;
   const failedInsert = failed.find(p => mine(p) && p.op === 'insert');
-  if (failedInsert) { Object.assign(failedInsert.data, data); store.set('sc_failed', failed); return; }
-  failed = failed.filter(p => !(mine(p) && p.op === 'update')); // an older edit must not be retried over a newer one
+  if (failedInsert) { Object.assign(failedInsert.data, fields); store.set('sc_failed', failed); return; }
+  // edits that had given up are folded into this one, so a retry can't put an old value over a newer one
+  const older = failed.filter(p => mine(p) && p.op === 'update');
+  failed = failed.filter(p => !older.includes(p));
   store.set('sc_failed', failed);
+  const olderData = Object.assign({}, ...older.map(p => p.data));
   const waiting = pending.find(p => mine(p) && p !== sendingItem);
-  if (waiting) Object.assign(waiting.data, data);
-  else pending.push({ op: 'update', table: 'households', data, attempts: 0 });
+  if (waiting) Object.assign(waiting.data, { ...olderData, ...waiting.data, ...fields });
+  else pending.push({ op: 'update', table: 'households', data: { ...olderData, id, ...fields }, attempts: 0 });
   store.set('sc_pending', pending);
   updateSyncBadge();
 }
@@ -3505,28 +3601,39 @@ function syncHouseholdAsk() {
 }
 
 // After pulling households from the database, keep edits that haven't reached it yet.
-function applyUnsyncedHouseholdAsk() {
+function applyUnsyncedHouseholdEdits(list) {
   [...failed, ...pending].forEach(p => {
     if (p.table !== 'households' || p.op !== 'update') return;
-    const h = households.find(x => x.id === p.data.id);
+    const h = list.find(x => x.id === p.data.id);
     if (h) Object.assign(h, p.data);
   });
 }
 
-function setMicLabel(on) {
-  document.getElementById('hhMicBtn').textContent = on ? L('⏹ Listening… tap to stop', '⏹ सुन रहे हैं… रोकने के लिए दबाएँ') : L('🎤 Speak to write', '🎤 बोलकर लिखें');
+const MIC_BUTTONS = { hhAskNote: 'hhMicBtn', hhDidi: 'hhDidiMic', hhHusband: 'hhHusbandMic', hhVillage: 'hhVillageMic' };
+let micField = null;
+
+function setMicLabel(fieldId, on) {
+  const note = fieldId === 'hhAskNote';
+  document.getElementById(MIC_BUTTONS[fieldId]).textContent = on
+    ? (note ? L('⏹ Listening… tap to stop', '⏹ सुन रहे हैं… रोकने के लिए दबाएँ') : '⏹')
+    : (note ? L('🎤 Speak to write', '🎤 बोलकर लिखें') : '🎤');
 }
 
-function stopNoteMic() {
+function stopMic() {
   if (!noteRec) return;
   const r = noteRec; noteRec = null;
   try { r.abort(); } catch (e) {}
-  setMicLabel(false);
+  setMicLabel(micField, false);
 }
 
 // Speech is turned into text by the phone's browser (needs internet). No audio is saved.
-function toggleNoteMic() {
-  if (noteRec) { noteRec.stop(); return; }
+// The note collects what is said; a name or village box is replaced, so saying it again corrects it.
+function toggleMic(fieldId) {
+  if (noteRec) {
+    const same = micField === fieldId;
+    if (same) { noteRec.stop(); return; }
+    stopMic();
+  }
   const typeInstead = () => showToast(L('⚠️ Voice is not working now. Type, or use the 🎤 on the keyboard.', '⚠️ आवाज़ अभी काम नहीं कर रही। टाइप करें, या कीबोर्ड का 🎤 दबाएँ।'), false);
   const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
   if (!Recognition || navigator.onLine === false) { typeInstead(); return; }
@@ -3535,33 +3642,128 @@ function toggleNoteMic() {
   rec.lang = lang === 'en' ? 'en-IN' : 'hi-IN';
   rec.continuous = false; rec.interimResults = false;
   rec.onresult = e => {
-    if (card.dataset.hh !== hhId) return;
+    if (fieldId === 'hhAskNote' && card.dataset.hh !== hhId) return;
     let said = '';
     for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) said += e.results[i][0].transcript;
-    if (!said.trim()) return;
-    const note = document.getElementById('hhAskNote');
-    note.value = (note.value.trim() ? note.value.trim() + ' ' : '') + said.trim();
-    onHouseholdAskInput();
+    said = said.trim();
+    if (!said) return;
+    const box = document.getElementById(fieldId);
+    if (fieldId === 'hhAskNote') {
+      box.value = (box.value.trim() ? box.value.trim() + ' ' : '') + said;
+      onHouseholdAskInput();
+    } else {
+      box.value = said.replace(/[.।]+$/, '');
+      if (fieldId === 'hhVillage') renderVillagePicks();
+    }
   };
   rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') { console.warn('Voice typing failed', e.error); typeInstead(); } };
-  rec.onend = () => { if (noteRec === rec) noteRec = null; setMicLabel(false); syncHouseholdAsk(); };
-  try { noteRec = rec; rec.start(); setMicLabel(true); }
+  rec.onend = () => { if (noteRec === rec) noteRec = null; setMicLabel(fieldId, false); if (fieldId === 'hhAskNote') syncHouseholdAsk(); };
+  try { micField = fieldId; noteRec = rec; rec.start(); setMicLabel(fieldId, true); }
   catch (e) { console.warn('Voice typing failed', e); noteRec = null; typeInstead(); }
 }
-document.addEventListener('visibilitychange', () => { if (document.hidden) { stopNoteMic(); syncHouseholdAsk(); } });
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopMic(); syncHouseholdAsk(); } });
 
-function adminAskingHtml(list, campById) {
-  const safe = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const rows = list.filter(h => h.asking_price != null || h.hh_note);
-  if (!rows.length) return '';
-  return '<div class="card" style="margin-top:12px;"><div class="card-title">' + L('What households are asking', 'घर क्या माँग रहे हैं') + '</div>' +
-    rows.map(h => {
-      const c = campById[h.camp_id];
-      return '<div style="padding:8px 0; border-top:1px solid #eee; font-size:13px; line-height:1.5;"><b>' + safe(h.hh_name) + '</b>' +
-        (c ? ' · ' + safe(c.village_name) + ' · ' + safe(c.ps_name) : '') +
-        (h.asking_price != null ? '<div>' + L('Asking: ', 'माँग: ') + '₹' + fmtNum(h.asking_price) + '</div>' : '') +
-        (h.hh_note ? '<div style="color:var(--grey-500); white-space:pre-wrap;">' + safe(h.hh_note) + '</div>' : '') + '</div>';
-    }).join('') + '</div>';
+/* ═══════════════════════ HOUSEHOLD MONEY (admin only, never shown to a PS) ═══════════════════════ */
+// original = what the app calculated · adjusted = what we agreed to pay the household
+// buyer = export price, always · margin = buyer − adjusted. Interested goats only, nearest ₹10.
+const round10 = n => Math.round(n / 10) * 10;
+
+function householdMoney(h, hhGoats) {
+  const yes = hhGoats.filter(g => g.hh_response === 'interested');
+  if (!yes.length) return null;
+  const sum = f => yes.reduce((s, g) => s + Number(f(g) || 0), 0);
+  const original = round10(sum(priceEditBase));
+  const typed = h.agreed_total != null;
+  const adjusted = typed ? h.agreed_total : round10(sum(g => g.final_price));
+  const buyer = yes.every(g => g.expert_price > 0) ? round10(sum(g => g.expert_price)) : null;
+  return {
+    yes, original, adjusted, typed, buyer, margin: buyer == null ? null : buyer - adjusted,
+    stale: typed && h.agreed_app_total != null && h.agreed_app_total !== original
+  };
+}
+
+const safeText = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+const rupees = n => n == null ? '—' : (n < 0 ? '−₹' : '₹') + fmtNum(Math.abs(n));
+const marginColor = n => n < 0 ? 'var(--red)' : 'var(--green-dark)';
+
+// Totals cover only households that have a buyer price, so the four figures add up.
+function adminMoneyTotals() {
+  const sum = { count: 0, original: 0, adjusted: 0, buyer: 0, margin: 0, noExport: 0 };
+  adminViewHhInView.forEach(h => {
+    const m = householdMoney(h, adminViewGoatsInView.filter(g => g.household_id === h.id));
+    if (!m) return;
+    if (m.buyer == null) { sum.noExport++; return; }
+    sum.count++;
+    ['original', 'adjusted', 'buyer', 'margin'].forEach(k => sum[k] += m[k]);
+  });
+  return sum;
+}
+
+function adminMoneyTotalsHtml() {
+  const s = adminMoneyTotals();
+  const row = (label, value, style) => '<div style="display:flex; justify-content:space-between; gap:10px;"><span>' + label + '</span><b style="' + (style || '') + '">' + value + '</b></div>';
+  return '<div style="font-weight:700; margin-bottom:4px;">' + L('Money · Interested goats · ' + s.count + ' households', 'हिसाब · इच्छुक पशु · ' + s.count + ' घर') + '</div>' +
+    row(L('To collect from buyers', 'खरीदार से लेना है'), rupees(s.buyer), 'font-size:17px;') +
+    row(L('Household original price', 'घर का मूल दाम'), rupees(s.original)) +
+    row(L('Household adjusted price', 'घर का तय दाम'), rupees(s.adjusted)) +
+    row(L('Margin', 'मार्जिन'), rupees(s.margin), 'color:' + marginColor(s.margin)) +
+    (s.noExport ? '<div style="color:var(--grey-500); font-size:12px;">' + L(s.noExport + ' household(s) without export price are not in these totals', s.noExport + ' घर का एक्सपोर्ट दाम नहीं है, इस जोड़ में शामिल नहीं') + '</div>' : '');
+}
+
+function adminMoneyLineHtml(m) {
+  return L('Buyer price', 'खरीदार का दाम') + ': <b>' + rupees(m.buyer) + '</b> · ' +
+    L('Margin', 'मार्जिन') + ': <b style="color:' + marginColor(m.margin) + '">' + rupees(m.margin) + '</b>' +
+    (m.stale ? '<div style="color:var(--red);">' + L('Goats changed since you typed the adjusted price. Please check it.', 'दाम लिखने के बाद पशु बदल गए हैं। कृपया जाँचें।') + '</div>' : '');
+}
+
+function adminHouseholdsHtml(list, goatList, campById) {
+  const cards = list.map(h => {
+    const m = householdMoney(h, goatList.filter(g => g.household_id === h.id));
+    if (!m && h.asking_price == null && !h.hh_note) return '';
+    const c = campById[h.camp_id];
+    const goatLines = m ? m.yes.map((g, i) => '<div>#' + (i + 1) + ' · ' + Math.round(g.weight_kg) + ' kg · ' + rupees(priceEditBase(g)) +
+      (priceEditBase(g) !== g.final_price ? ' → <b>' + rupees(g.final_price) + '</b>' : '') + '</div>').join('') : '';
+    return '<div style="padding:10px 0; border-top:1px solid #eee; font-size:13px; line-height:1.7;">' +
+      '<b>' + safeText(h.hh_name) + '</b>' + (c ? ' · ' + safeText(h.village || c.village_name) + ' · ' + safeText(c.ps_name) : '') +
+      (m ? '<div style="color:var(--grey-500);">' + goatLines + '</div>' +
+        '<div>' + L('Original price', 'मूल दाम') + ': <b>' + rupees(m.original) + '</b></div>' +
+        '<div style="display:flex; align-items:center; gap:8px;"><span>' + L('Adjusted price', 'तय दाम') + ' ₹</span>' +
+        '<input type="number" inputmode="numeric" min="0" data-hh="' + h.id + '" value="' + m.adjusted + '" oninput="onAgreedInput(this)" onchange="onAgreedDone(this)" style="width:120px; padding:6px 8px; border:1.5px solid var(--grey-300); border-radius:8px; font-size:15px; font-weight:700;">' +
+        '<span id="agreedSaved-' + h.id + '" style="font-size:12px; color:var(--grey-500);"></span></div>' +
+        '<div id="money-' + h.id + '">' + adminMoneyLineHtml(m) + '</div>' : '') +
+      (h.asking_price != null ? '<div>' + L('Household is asking', 'घर की माँग') + ': <b>' + rupees(h.asking_price) + '</b></div>' : '') +
+      (h.hh_note ? '<div style="color:var(--grey-500); white-space:pre-wrap;">' + safeText(h.hh_note) + '</div>' : '') + '</div>';
+  }).join('');
+  if (!cards) return '';
+  return '<div class="card" style="margin-bottom:14px;"><details open><summary class="card-title" style="cursor:pointer;">' +
+    L('Household-wise prices', 'घर के हिसाब से दाम') + '</summary>' + cards + '</details></div>';
+}
+
+// Saves itself as you type. An empty box, or the goats' own total, means "no separate household figure".
+function onAgreedInput(input) {
+  const h = adminViewHhInView.find(x => x.id === input.dataset.hh);
+  if (!h) return;
+  const goatList = adminViewGoatsInView.filter(g => g.household_id === h.id);
+  const fromGoats = householdMoney({}, goatList);
+  const n = round10(parseFloat(input.value));
+  const typed = n > 0 && n !== fromGoats.adjusted;
+  h.agreed_total = typed ? n : null;
+  h.agreed_app_total = typed ? fromGoats.original : null;
+  const own = households.find(x => x.id === h.id);
+  if (own) { own.agreed_total = h.agreed_total; own.agreed_app_total = h.agreed_app_total; store.set('sc_households', households); }
+  queueHouseholdEdit(h.id, { agreed_total: h.agreed_total, agreed_app_total: h.agreed_app_total });
+  document.getElementById('money-' + h.id).innerHTML = adminMoneyLineHtml(householdMoney(h, goatList));
+  document.getElementById('adminMoneyTotals').innerHTML = adminMoneyTotalsHtml();
+  document.getElementById('agreedSaved-' + h.id).textContent = L('✓ Saved', '✓ सेव हो गया');
+  clearTimeout(hhAskTimer);
+  hhAskTimer = setTimeout(syncHouseholdAsk, 2000);
+}
+
+// Leaving the box: show the rounded figure that was actually saved, and upload now.
+function onAgreedDone(input) {
+  const h = adminViewHhInView.find(x => x.id === input.dataset.hh);
+  if (h) input.value = householdMoney(h, adminViewGoatsInView.filter(g => g.household_id === h.id)).adjusted;
+  syncHouseholdAsk();
 }
 
 function acceptPhoto(idx, compressed) {
