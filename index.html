@@ -371,6 +371,13 @@
   </div>
   <button class="btn-secondary" id="btnMarkAllInterested" onclick="markHouseholdInterested(currentHouseholdId)" style="display:none; margin-bottom:10px;">✅ <span data-en="Mark all Interested" data-hi="सभी को इच्छुक करें">सभी को इच्छुक करें</span></button>
   <div id="goatList"><div class="empty-state" data-en="No animals added yet" data-hi="अभी कोई पशु नहीं जोड़ा गया">अभी कोई पशु नहीं जोड़ा गया</div></div>
+  <div class="card" id="hhAskCard" style="display:none; margin-top:10px;">
+    <div class="card-title" data-en="What the household is asking (optional)" data-hi="घर क्या माँग रहा है (वैकल्पिक)">घर क्या माँग रहा है (वैकल्पिक)</div>
+    <div class="field"><label data-en="Asking price (₹)" data-hi="माँगा गया दाम (₹)">माँगा गया दाम (₹)</label><input type="number" inputmode="numeric" min="0" id="hhAskPrice" oninput="onHouseholdAskInput()" onchange="syncHouseholdAsk()"></div>
+    <div class="field" style="margin-bottom:6px;"><label data-en="Note" data-hi="नोट">नोट</label><textarea id="hhAskNote" rows="3" style="width:100%; box-sizing:border-box; padding:10px 12px; border:1.5px solid var(--grey-300); border-radius:8px; font-family:inherit; font-size:15px;" oninput="onHouseholdAskInput()" onchange="syncHouseholdAsk()"></textarea></div>
+    <button type="button" class="btn-secondary" id="hhMicBtn" style="margin:0;" onclick="toggleNoteMic()" data-en="🎤 Speak to write" data-hi="🎤 बोलकर लिखें">🎤 बोलकर लिखें</button>
+    <div id="hhAskSaved" style="font-size:12px; color:var(--grey-500); margin-top:6px;"></div>
+  </div>
   <button class="btn-secondary" id="btnShareWhatsapp" onclick="shareHouseholdOnWhatsApp()" style="display:none; margin-top:6px;">📲 <span data-en="Share on WhatsApp" data-hi="WhatsApp पर भेजें">WhatsApp पर भेजें</span></button>
   <button class="btn-primary" onclick="showScreen('newgoat')" style="margin-top:6px;">➕ <span data-en="Add animal" data-hi="पशु जोड़ें">पशु जोड़ें</span></button>
 </div>
@@ -1118,6 +1125,7 @@ async function refreshCloudData() {
     if (cloudHh) {
       const cloudHhIds = new Set(cloudHh.map(h => h.id));
       households = [...cloudHh, ...households.filter(h => !cloudHhIds.has(h.id))];
+      applyUnsyncedHouseholdAsk();
       store.set('sc_households', households);
     }
 
@@ -1175,6 +1183,7 @@ function changePSUser() {
 
 /* ═══════════════════════ SCREEN NAV ═══════════════════════ */
 function showScreen(name) {
+  if (name !== 'householddetail') { stopNoteMic(); syncHouseholdAsk(); }
   document.getElementById('toast').classList.remove('show'); // a message about the screen you're leaving shouldn't bleed onto the next one
   document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
   document.getElementById('screen-' + name).classList.add('active');
@@ -1616,6 +1625,8 @@ function renderHouseholdDetail() {
   document.getElementById('btnShareWhatsapp').style.display = hGoats.length ? 'block' : 'none';
   document.getElementById('btnMarkAllInterested').style.display = (hGoats.length && !allInterested) ? 'block' : 'none';
 
+  renderHouseholdAsk(h, hGoats.length);
+
   const el = document.getElementById('goatList');
   if (!hGoats.length) { el.innerHTML = '<div class="empty-state">' + L('No animals added yet','अभी कोई पशु नहीं जोड़ा गया') + '</div>'; return; }
   // #1, #2... reflects true add-order regardless of which way the list is
@@ -1742,7 +1753,7 @@ function csvCell(val) {
 
 const RESP_LABELS_CSV = { interested: 'Interested / इच्छुक', awaited: 'Awaited / सोच रहे', not_interested: 'Not interested / अनिच्छुक' };
 
-const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)'];
+const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)','Household asking price (₹)','Household note'];
 
 // One row per goat, plus one row for any household with zero goats added
 // yet. A flat table like this is what's actually useful to filter/sort in
@@ -1755,19 +1766,27 @@ function householdsCsvText(entries) {
   entries.forEach(({ camp: c, hh: h, goats: hGoats }) => {
     const sorted = hGoats.slice().sort((a,b) => new Date(a.created_at||0) - new Date(b.created_at||0));
     if (!sorted.length) {
-      rows.push([c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'', '', '', '', '', '', '', '', '', '', '', '', '']);
+      rows.push(householdAskCells([c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||''], h));
     } else {
       sorted.forEach((g, i) => {
-        rows.push([
+        rows.push(householdAskCells([
           c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'',
           i+1, categoryLabelFlagged(g.category, g.weight_out_of_range), castratedLabel(g), g.quality||'', Math.round(g.weight_kg), g.final_price,
           RESP_LABELS_CSV[g.hh_response] || g.hh_response,
           g.collection_weight_kg ?? '', g.mandi_weight_kg ?? '', g.mandi_sale_price ?? '', colorCsvLabel(g.color), g.original_price ?? ''
-        ]);
+        ], i === 0 ? h : null));
       });
     }
   });
   return rows.map(row => row.map(csvCell).join(',')).join('\r\n');
+}
+
+// Household-level values go on that household's first row only, so adding up the column in Excel stays right.
+function householdAskCells(row, h) {
+  const base = row.slice(0, HOUSEHOLD_CSV_HEADER.length - 2);
+  while (base.length < HOUSEHOLD_CSV_HEADER.length - 2) base.push('');
+  const note = h && h.hh_note ? h.hh_note : '';
+  return base.concat([h && h.asking_price != null ? h.asking_price : '', /^[=+\-@]/.test(note) ? "'" + note : note]); // a note must not run as an Excel formula
 }
 
 function saveCsvFile(csv, filename) {
@@ -2244,6 +2263,7 @@ async function renderAdminDashboard() {
   adminViewZeroGoatHouseholds = zeroGoatHhInList;
   adminViewHhById = hhById;
   adminViewCampById = campById;
+  body.insertAdjacentHTML('beforeend', adminAskingHtml(hhInView, campById));
   adminViewFilterLabel = (filterPs || L('All PS','सभी PS')) + ' · ' + filterFrom + ' → ' + filterTo + ' · ' + (filterView === 'all' ? L('All households','सभी घर') : L('Said yes','इच्छुक'));
 
   const respLabelsAdmin = { interested: L('Interested','इच्छुक'), awaited: L('Awaited','सोच रहे'), not_interested: L('Not interested','अनिच्छुक') };
@@ -3435,6 +3455,115 @@ function renderModelCheck(rows, saved) {
   document.getElementById('modelCheckList').innerHTML = list;
 }
 
+/* ═══════════════════════ HOUSEHOLD ASKING PRICE AND NOTE (optional, saves itself) ═══════════════════════ */
+// No Save button: every change is written to this phone and put in the sync queue immediately,
+// and uploaded a moment after typing stops.
+let hhAskTimer = null, noteRec = null;
+
+function renderHouseholdAsk(h, goatCount) {
+  const card = document.getElementById('hhAskCard');
+  card.style.display = (goatCount || h.asking_price != null || h.hh_note) ? 'block' : 'none';
+  const price = document.getElementById('hhAskPrice'), note = document.getElementById('hhAskNote');
+  const other = card.dataset.hh !== h.id;
+  if (other) { stopNoteMic(); card.dataset.hh = h.id; document.getElementById('hhAskSaved').textContent = ''; }
+  // never overwrite a box the PS is typing in
+  if (other || document.activeElement !== price) price.value = h.asking_price ?? '';
+  if (other || document.activeElement !== note) note.value = h.hh_note || '';
+}
+
+function onHouseholdAskInput() {
+  const h = households.find(x => x.id === document.getElementById('hhAskCard').dataset.hh);
+  if (!h) return;
+  const n = Math.round(parseFloat(document.getElementById('hhAskPrice').value));
+  h.asking_price = n > 0 ? n : null;
+  h.hh_note = document.getElementById('hhAskNote').value.trim() || null;
+  store.set('sc_households', households);
+  queueHouseholdAsk(h);
+  document.getElementById('hhAskSaved').textContent = L('✓ Saved', '✓ सेव हो गया');
+  clearTimeout(hhAskTimer);
+  hhAskTimer = setTimeout(syncHouseholdAsk, 2000);
+}
+
+// One waiting queue entry per household, always holding the newest values.
+function queueHouseholdAsk(h) {
+  const data = { id: h.id, asking_price: h.asking_price ?? null, hh_note: h.hh_note || null };
+  const mine = p => p.table === 'households' && p.data.id === h.id;
+  const failedInsert = failed.find(p => mine(p) && p.op === 'insert');
+  if (failedInsert) { Object.assign(failedInsert.data, data); store.set('sc_failed', failed); return; }
+  failed = failed.filter(p => !(mine(p) && p.op === 'update')); // an older edit must not be retried over a newer one
+  store.set('sc_failed', failed);
+  const waiting = pending.find(p => mine(p) && p !== sendingItem);
+  if (waiting) Object.assign(waiting.data, data);
+  else pending.push({ op: 'update', table: 'households', data, attempts: 0 });
+  store.set('sc_pending', pending);
+  updateSyncBadge();
+}
+
+function syncHouseholdAsk() {
+  clearTimeout(hhAskTimer);
+  if (pending.length && navigator.onLine !== false) flushQueue(); // offline: it stays queued and goes later
+}
+
+// After pulling households from the database, keep edits that haven't reached it yet.
+function applyUnsyncedHouseholdAsk() {
+  [...failed, ...pending].forEach(p => {
+    if (p.table !== 'households' || p.op !== 'update') return;
+    const h = households.find(x => x.id === p.data.id);
+    if (h) Object.assign(h, p.data);
+  });
+}
+
+function setMicLabel(on) {
+  document.getElementById('hhMicBtn').textContent = on ? L('⏹ Listening… tap to stop', '⏹ सुन रहे हैं… रोकने के लिए दबाएँ') : L('🎤 Speak to write', '🎤 बोलकर लिखें');
+}
+
+function stopNoteMic() {
+  if (!noteRec) return;
+  const r = noteRec; noteRec = null;
+  try { r.abort(); } catch (e) {}
+  setMicLabel(false);
+}
+
+// Speech is turned into text by the phone's browser (needs internet). No audio is saved.
+function toggleNoteMic() {
+  if (noteRec) { noteRec.stop(); return; }
+  const typeInstead = () => showToast(L('⚠️ Voice is not working now. Type, or use the 🎤 on the keyboard.', '⚠️ आवाज़ अभी काम नहीं कर रही। टाइप करें, या कीबोर्ड का 🎤 दबाएँ।'), false);
+  const Recognition = window.SpeechRecognition || window.webkitSpeechRecognition;
+  if (!Recognition || navigator.onLine === false) { typeInstead(); return; }
+  const card = document.getElementById('hhAskCard'), hhId = card.dataset.hh;
+  const rec = new Recognition();
+  rec.lang = lang === 'en' ? 'en-IN' : 'hi-IN';
+  rec.continuous = false; rec.interimResults = false;
+  rec.onresult = e => {
+    if (card.dataset.hh !== hhId) return;
+    let said = '';
+    for (let i = e.resultIndex; i < e.results.length; i++) if (e.results[i].isFinal) said += e.results[i][0].transcript;
+    if (!said.trim()) return;
+    const note = document.getElementById('hhAskNote');
+    note.value = (note.value.trim() ? note.value.trim() + ' ' : '') + said.trim();
+    onHouseholdAskInput();
+  };
+  rec.onerror = e => { if (e.error !== 'aborted' && e.error !== 'no-speech') { console.warn('Voice typing failed', e.error); typeInstead(); } };
+  rec.onend = () => { if (noteRec === rec) noteRec = null; setMicLabel(false); syncHouseholdAsk(); };
+  try { noteRec = rec; rec.start(); setMicLabel(true); }
+  catch (e) { console.warn('Voice typing failed', e); noteRec = null; typeInstead(); }
+}
+document.addEventListener('visibilitychange', () => { if (document.hidden) { stopNoteMic(); syncHouseholdAsk(); } });
+
+function adminAskingHtml(list, campById) {
+  const safe = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
+  const rows = list.filter(h => h.asking_price != null || h.hh_note);
+  if (!rows.length) return '';
+  return '<div class="card" style="margin-top:12px;"><div class="card-title">' + L('What households are asking', 'घर क्या माँग रहे हैं') + '</div>' +
+    rows.map(h => {
+      const c = campById[h.camp_id];
+      return '<div style="padding:8px 0; border-top:1px solid #eee; font-size:13px; line-height:1.5;"><b>' + safe(h.hh_name) + '</b>' +
+        (c ? ' · ' + safe(c.village_name) + ' · ' + safe(c.ps_name) : '') +
+        (h.asking_price != null ? '<div>' + L('Asking: ', 'माँग: ') + '₹' + fmtNum(h.asking_price) + '</div>' : '') +
+        (h.hh_note ? '<div style="color:var(--grey-500); white-space:pre-wrap;">' + safe(h.hh_note) + '</div>' : '') + '</div>';
+    }).join('') + '</div>';
+}
+
 function acceptPhoto(idx, compressed) {
   const preview = document.getElementById('photoPreview'+idx);
   const placeholder = document.getElementById('photoPlaceholder'+idx);
@@ -3785,11 +3914,19 @@ async function uploadGoatPhotosIfNeeded(row) {
   }
 }
 
-async function flushQueue(manual) {
+// Only one upload run at a time. Two overlapping runs could both finish the same queued item, and
+// each would then remove one entry, silently dropping the next record before it reached the database.
+let flushing = null, sendingItem = null;
+function flushQueue(manual) {
+  if (!flushing) flushing = runFlushQueue(manual).finally(() => { flushing = null; sendingItem = null; });
+  return flushing;
+}
+async function runFlushQueue(manual) {
   if (!sb) { updateSyncBadge(); if (manual) showToast(L('⚠️ Supabase connection is not set up','⚠️ Supabase कनेक्शन सेट नहीं है'), false); return; }
   let lastError = null;
   while (pending.length) {
     const item = pending[0];
+    sendingItem = item;
     try {
       if (item.op === 'insert' && item.table === 'goats') await uploadGoatPhotosIfNeeded(item.data);
       let res;
