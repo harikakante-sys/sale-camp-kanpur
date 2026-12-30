@@ -504,6 +504,26 @@
         <button class="toggle-btn" id="btnCastratedNo" onclick="setCastrated(false)">⭕ <span data-en="Not castrated" data-hi="गैर-बधिया">गैर-बधिया</span></button>
       </div>
     </div>
+    <div class="field" id="bcsField">
+      <label class="req" data-en="Body condition score (BCS)" data-hi="शरीर की हालत (BCS)">शरीर की हालत (BCS)</label>
+      <select id="gBcs">
+        <option value="" data-en="Select" data-hi="चुनें">चुनें</option>
+        <option value="1" data-en="1 — Very thin" data-hi="1 — बहुत पतली">1 — बहुत पतली</option>
+        <option value="1.5">1.5</option>
+        <option value="2" data-en="2 — Thin" data-hi="2 — पतली">2 — पतली</option>
+        <option value="2.5">2.5</option>
+        <option value="3" data-en="3 — Medium" data-hi="3 — ठीक">3 — ठीक</option>
+        <option value="3.5">3.5</option>
+        <option value="4" data-en="4 — Fat" data-hi="4 — मोटी">4 — मोटी</option>
+        <option value="4.5">4.5</option>
+        <option value="5" data-en="5 — Very fat" data-hi="5 — बहुत मोटी">5 — बहुत मोटी</option>
+      </select>
+      <div style="font-size:11px; color:var(--grey-500); margin-top:6px;" data-en="Score it BEFORE choosing the quality, with a hand on the loin and backbone." data-hi="क्वालिटी चुनने से पहले, कमर और रीढ़ पर हाथ रखकर अंक दें।">क्वालिटी चुनने से पहले, कमर और रीढ़ पर हाथ रखकर अंक दें।</div>
+      <details style="margin-top:6px;">
+        <summary style="font-size:12px; color:var(--green-mid); cursor:pointer;" data-en="How to score" data-hi="अंक कैसे दें">अंक कैसे दें</summary>
+        <div id="bcsGuideBody" style="font-size:11.5px; line-height:1.5; margin-top:6px;"></div>
+      </details>
+    </div>
     <div class="row2">
       <div class="field"><label class="req" data-en="Teeth" data-hi="दांत">दांत</label>
         <select id="gTeeth" onchange="recalcAddGoat()">
@@ -1083,7 +1103,25 @@ if ('serviceWorker' in navigator) {
 }
 
 /* ═══════════════════════ INIT ═══════════════════════ */
+/* ═══════════════════════ BCS GUIDE ═══════════════════════
+   How to score body condition 1-5 (from the data-collection guide in the
+   sales-camp-app project). Built once, with data-en/data-hi on every cell so
+   the Hindi/English toggle works on it like everything else. */
+const BCS_GUIDE = [
+  ['1 — Very thin', '1 — बहुत पतली', 'Backbone sharp; short-rib ends sharp, fingers go under easily; hip bones sharp with a hollow around them', 'रीढ़ नुकीली; छोटी पसलियों के सिरे नुकीले, उँगली नीचे चली जाए; कूल्हे की हड्डी नुकीली, आसपास गड्ढा'],
+  ['2 — Thin', '2 — पतली', 'Backbone easy to feel but smooth; rib ends felt with light pressure; hip bones easy to feel', 'रीढ़ आसानी से महसूस होती है पर चिकनी; पसलियों के सिरे हल्के दबाव से; कूल्हे की हड्डी आसानी से'],
+  ['3 — Medium', '3 — ठीक', 'Backbone smooth, felt with some pressure; rib ends need firm pressure; hip bones rounded, some cover', 'रीढ़ चिकनी, थोड़ा दबाने पर; पसलियों के सिरे ज़ोर से दबाने पर; कूल्हे की हड्डी गोल, थोड़ी परत'],
+  ['4 — Fat', '4 — मोटी', 'Backbone only with firm pressure, back flat; cannot feel rib ends; hip bones covered', 'रीढ़ सिर्फ़ ज़ोर से दबाने पर, पीठ सपाट; पसलियों के सिरे महसूस नहीं होते; कूल्हे की हड्डी ढकी हुई'],
+  ['5 — Very fat', '5 — बहुत मोटी', 'Cannot feel the backbone, a groove along the back; cannot feel rib ends; hip bones buried in fat', 'रीढ़ महसूस नहीं होती, पीठ पर नाली; पसलियों के सिरे महसूस नहीं होते; कूल्हे की हड्डी चर्बी में दबी']
+];
+function renderBcsGuide() {
+  document.getElementById('bcsGuideBody').innerHTML = BCS_GUIDE.map(r =>
+  `<div style="margin-bottom:5px;"><b data-en="${r[0]}" data-hi="${r[1]}">${r[1]}</b><br><span data-en="${r[2]}" data-hi="${r[3]}">${r[3]}</span></div>`).join('') +
+  `<div style="color:var(--grey-500);" data-en="Half points (2.5, 3.5…) are allowed when a goat is between two scores." data-hi="दो अंकों के बीच हो तो आधा अंक (2.5, 3.5…) दे सकते हैं।">दो अंकों के बीच हो तो आधा अंक (2.5, 3.5…) दे सकते हैं।</div>`;
+}
+
 window.onload = async () => {
+  renderBcsGuide();
   loadWeightModel();
   await refreshPsList();
   await refreshRegions();
@@ -1801,7 +1839,7 @@ function csvCell(val) {
 
 const RESP_LABELS_CSV = { interested: 'Interested / इच्छुक', awaited: 'Awaited / सोच रहे', not_interested: 'Not interested / अनिच्छुक' };
 
-const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)','Household asking price (₹)','Household note','Didi name (wife)','Husband name','Household village'];
+const HOUSEHOLD_CSV_HEADER = ['Village','Camp date','PS name','Household name','Mobile','Expected goats','Goat #','Category','Castrated?','Quality','Weight (kg)','Price (₹)','Response','Pickup weight (kg)','Mandi weight (kg)','Mandi price (₹)','Colour','Adjusted from (₹)','BCS (1-5)','Household asking price (₹)','Household note','Didi name (wife)','Husband name','Household village'];
 
 // One row per goat, plus one row for any household with zero goats added
 // yet. A flat table like this is what's actually useful to filter/sort in
@@ -1824,7 +1862,7 @@ function householdsCsvText(entries, withMoney) {
           c.village_name, c.camp_date, c.ps_name, h.hh_name, h.mobile||'', h.expected_goat_count||'',
           i+1, categoryLabelFlagged(g.category, g.weight_out_of_range), castratedLabel(g), g.quality||'', Math.round(g.weight_kg), g.final_price,
           RESP_LABELS_CSV[g.hh_response] || g.hh_response,
-          g.collection_weight_kg ?? '', g.mandi_weight_kg ?? '', g.mandi_sale_price ?? '', colorCsvLabel(g.color), g.original_price ?? ''
+          g.collection_weight_kg ?? '', g.mandi_weight_kg ?? '', g.mandi_sale_price ?? '', colorCsvLabel(g.color), g.original_price ?? '', g.bcs ?? ''
         ], h, i === 0));
       });
     }
@@ -1954,6 +1992,7 @@ function renderGoatDetail() {
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Sex','लिंग')}</div><div style="font-weight:600;">${g.sex==='male'?('🐐 '+L('Male','नर')):('🐑 '+L('Female','मादा'))}</div></div>
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Teeth','दांत')}</div><div style="font-weight:600;">${g.teeth}</div></div>
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Quality','क्वालिटी')}</div><div style="font-weight:600;">${g.quality}</div></div>
+      ${g.bcs != null ? `<div><div style="font-size:11px;color:var(--grey-500);">BCS</div><div style="font-weight:600;">${g.bcs}</div></div>` : ''}
       <div><div style="font-size:11px;color:var(--grey-500);">${L('Camp weight','शिविर वजन')}</div><div style="font-weight:600;">${Math.round(g.weight_kg)} kg</div></div>
       ${g.color ? `<div><div style="font-size:11px;color:var(--grey-500);">${L('Colour','रंग')}</div><div style="font-weight:600;">${colorLabel(g.color)}</div></div>` : ''}
       ${g.sex==='male' ? `<div><div style="font-size:11px;color:var(--grey-500);">${L('Castrated','बधिया')}</div><div style="font-weight:600;">${g.castrated==null?'—':(g.castrated?L('Yes','हाँ'):L('No','नहीं'))}</div></div>` : ''}
@@ -2757,6 +2796,7 @@ function prepAddGoat() {
   document.getElementById('respNotInterested').className = 'toggle-btn';
   document.getElementById('gTeeth').value = '';
   document.getElementById('gQuality').value = '';
+  document.getElementById('gBcs').value = '';
   document.getElementById('gWeightScale').value = '';
   document.getElementById('gHg').value = ''; document.getElementById('gBl').value = '';
   document.getElementById('gHg5').value = ''; document.getElementById('gBl5').value = '';
@@ -3880,6 +3920,8 @@ async function saveGoat() {
   if (!c || !h || !response) { showToast(L('⚠️ Select the household response','⚠️ घर की प्रतिक्रिया चुनें'), false); return; }
   const teeth = document.getElementById('gTeeth').value;
   const quality = document.getElementById('gQuality').value;
+  const bcs = document.getElementById('gBcs').value;
+  if (!bcs) { showToast(L('⚠️ Select the body condition score (BCS)','⚠️ शरीर की हालत (BCS) चुनें'), false); return; }
   if (!allWeightFieldsFilled()) { showToast(L('⚠️ Weight, heart girth, body length, height, rump width, and paunch girth are all required','⚠️ वजन, हार्ट गर्थ, बॉडी लेंथ, ऊंचाई, रम्प चौड़ाई और पौंच गर्थ — सभी जरूरी हैं'), false); return; }
   if (!priceChoice) { showToast(L('⚠️ Please choose which price to use for this sale','⚠️ कृपया इस बिक्री के लिए मूल्य चुनें'), false); return; }
   // Field-testing phase: every goat is captured scale + all 5 tape
@@ -3907,7 +3949,7 @@ async function saveGoat() {
   const preds = r.predictions;
   const row = {
     id: crypto.randomUUID(), household_id: h.id, camp_id: c.id,
-    sex, teeth, quality, weight_kg: chosenWeight, weight_method: 'both',
+    sex, teeth, quality, bcs: parseFloat(bcs), weight_kg: chosenWeight, weight_method: 'both',
     weight_source: priceChoice, // 'scale' or 'formula' — which price point the PS chose
     weight_scale_kg: r.scale,
     weight_formula_kg: preds ? preds.min : null,
