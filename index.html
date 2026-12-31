@@ -905,7 +905,7 @@
     <button onclick="closePhotoViewer()" style="background:none; border:none; color:white; font-size:26px; line-height:1; padding:4px 8px;" aria-label="Close">✕</button>
   </div>
   <div id="photoViewerScroll" style="flex:1; overflow:auto; display:flex; align-items:flex-start; justify-content:center; -webkit-overflow-scrolling:touch;">
-    <img id="photoViewerImg" alt="" onclick="togglePhotoZoom()" style="width:100%; max-height:100%; object-fit:contain; margin:auto;">
+    <img id="photoViewerImg" alt="" onclick="togglePhotoZoom()" style="width:100%; max-height:100%; flex-shrink:0; object-fit:contain; margin:auto;">
   </div>
   <div style="padding:10px 14px; display:flex; gap:10px; align-items:center;">
     <div style="flex:1; font-size:11px; color:rgba(255,255,255,0.7);" data-en="Tap the photo to zoom in/out" data-hi="ज़ूम करने के लिए फोटो पर टैप करें">ज़ूम करने के लिए फोटो पर टैप करें</div>
@@ -1121,19 +1121,13 @@ function renderBcsGuide() {
   `<div style="color:var(--grey-500);" data-en="Half points (2.5, 3.5…) are allowed when a goat is between two scores." data-hi="दो अंकों के बीच हो तो आधा अंक (2.5, 3.5…) दे सकते हैं।">दो अंकों के बीच हो तो आधा अंक (2.5, 3.5…) दे सकते हैं।</div>`;
 }
 
-window.onload = async () => {
-  renderBcsGuide();
-  loadWeightModel();
-  await refreshPsList();
-  await refreshRegions();
-  await refreshAppSettings();
+// Draws the first screen from what this phone holds. If a PS is already selected, her weight_mode/region/phone
+// are re-synced from the PS list, so that an admin's change in Supabase (e.g. switching her weight_mode) reaches
+// an already-signed-in phone once the list has been refreshed.
+function showStartScreen() {
+  applyColorSetting();
   populateRegionSelects();
   renderPsOverlay();
-  // If a PS is already selected on this phone, re-sync her weight_mode/
-  // region/phone from the freshly-fetched ps_list in case an admin changed
-  // them in Supabase — otherwise these stay frozen at whatever they were
-  // when she first tapped her name, so an admin's change (e.g. switching her
-  // weight_mode) never reaches an already-signed-in phone.
   if (ps) {
     const fresh = psListCache.find(p => p.name === ps.name);
     if (fresh) { ps = { name: fresh.name, phone: fresh.phone, region: fresh.region, weight_mode: fresh.weight_mode || 'scale' }; store.set('sc_ps', ps); }
@@ -1144,6 +1138,18 @@ window.onload = async () => {
   renderSyncError(store.get('sc_last_sync_error', null));
   renderHome();
   applyLang();
+}
+
+window.onload = async () => {
+  renderBcsGuide();
+  loadWeightModel();
+  // Do not wait for the database before showing anything: with no internet these three requests take about
+  // half a minute to give up. A phone that has never fetched the PS list has nothing to show yet.
+  if (psListCache.length) showStartScreen();
+  await refreshPsList();
+  await refreshRegions();
+  await refreshAppSettings();
+  showStartScreen();
   window.addEventListener('online', () => flushQueue());
   flushQueue();
   if (ps) await refreshCloudData();
@@ -2128,7 +2134,7 @@ function showPhotoViewer(idx, url, fromForm) {
   viewedFromForm = fromForm;
   const img = document.getElementById('photoViewerImg');
   img.src = url;
-  img.style.width = '100%';
+  setPhotoZoom(false);
   document.getElementById('photoViewerTitle').textContent = photoLabel(idx);
   document.getElementById('photoViewerOverlay').style.display = 'flex';
 }
@@ -2137,9 +2143,13 @@ function closePhotoViewer() {
   document.getElementById('photoViewerImg').removeAttribute('src');
   viewedPhotoIdx = null;
 }
-function togglePhotoZoom() {
+function setPhotoZoom(on) {
   const img = document.getElementById('photoViewerImg');
-  img.style.width = img.style.width === '250%' ? '100%' : '250%';
+  img.style.width = on ? '250%' : '100%';
+  img.style.maxHeight = on ? 'none' : '100%';
+}
+function togglePhotoZoom() {
+  setPhotoZoom(document.getElementById('photoViewerImg').style.width !== '250%');
 }
 function retakeViewedPhoto() {
   const idx = viewedPhotoIdx, fromForm = viewedFromForm;
@@ -4189,6 +4199,9 @@ async function uploadGoatPhotosIfNeeded(row) {
   }
 }
 
+// The browsers' different wordings for "the request never reached the server".
+function isNoInternet(message) { return !navigator.onLine || /failed to fetch|load failed|networkerror|network request failed/i.test(message); }
+
 // Only one upload run at a time. Two overlapping runs could both finish the same queued item, and
 // each would then remove one entry, silently dropping the next record before it reached the database.
 let flushing = null, sendingItem = null;
@@ -4215,7 +4228,8 @@ async function runFlushQueue(manual) {
     } catch (e) {
       lastError = { message: (e && e.message) ? e.message : String(e), table: item.table, at: new Date().toISOString() };
       console.error('Sync failed for', item.table, item.op, e);
-      item.attempts = (item.attempts || 0) + 1;
+      // Only a refusal uses up an attempt. With no internet the record simply waits, however often we try.
+      if (!isNoInternet(lastError.message)) item.attempts = (item.attempts || 0) + 1;
       if (item.attempts >= MAX_SYNC_ATTEMPTS) {
         failed.push({ ...item, lastError }); store.set('sc_failed', failed);
         pending.shift(); store.set('sc_pending', pending);
