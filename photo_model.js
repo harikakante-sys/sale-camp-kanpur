@@ -12,16 +12,19 @@
    The same code produced the numbers the model was trained on (quality-analysis/train_app_model.py), so
    training and phone cannot disagree.
 
-   Licences: YOLO11 (Ultralytics) is AGPL-3.0 and ONNX Runtime is MIT; DINOv2-small (Meta) is Apache-2.0. */
+   Licences: YOLO11 (Ultralytics) is AGPL-3.0 and ONNX Runtime is MIT; DINOv2-small (Meta) and
+   Depth Anything V2 Small (used only by shape(), for the 3D view) are Apache-2.0. */
 const PhotoModel = (() => {
   const VERSION = 'photo+details-v1';
-  const FILES = { yolo: 'models/yolo11n-seg-640.onnx', dino: 'models/dinov2-small-224-int8.onnx' };
+  const FILES = { yolo: 'models/yolo11n-seg-640.onnx', dino: 'models/dinov2-small-224-int8.onnx',
+    depth: ['models/depth-anything-v2-small-int8.part1', 'models/depth-anything-v2-small-int8.part2'] };
+  const DEPTH_SIZE = 518, GRID = 200; // depth model input; points along the long side of the 3D shape
   const QUADRUPEDS = new Set([16, 17, 18, 19, 20, 21]); // dog, horse, sheep, cow, elephant, bear: what YOLO calls a goat
   const CONF = 0.10, IOU = 0.7, MAX_CANDIDATES = 10;     // same detection settings as the sales-camp-app project
   const YOLO_SIZE = 640, PROTO = 160, DINO_SIZE = 224, NUM_CLASSES = 80, NUM_COEFFS = 32;
   const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
 
-  const st = { status: 'idle', error: null, yolo: null, dino: null, loading: null, chain: Promise.resolve() };
+  const st = { status: 'idle', error: null, yolo: null, dino: null, depth: null, loading: null, chain: Promise.resolve() };
 
   function setStatus(s, err) { st.status = s; st.error = err ? String(err.message || err) : null; }
   function status() { return { status: st.status, error: st.error, version: VERSION }; }
@@ -199,5 +202,70 @@ const PhotoModel = (() => {
     return p;
   }
 
-  return { VERSION, load, status, analyse, predict };
+  // For the admin's 3D view (goat_3d.js): the goat cut out of one photo, with an estimate of which parts are
+  // nearer. The depth model is fetched only when the view is first opened; it is stored in two parts.
+  async function loadDepth(opts) {
+    if (st.depth) return;
+    const parts = await Promise.all(FILES.depth.map(fetchBytes));
+    const bytes = new Uint8Array(parts.reduce((n, p) => n + p.length, 0));
+    parts.reduce((at, p) => { bytes.set(p, at); return at + p.length; }, 0);
+    st.depth = await ort.InferenceSession.create(bytes, opts);
+  }
+
+  async function goatShape(bmp, found) {
+    const W = bmp.width, H = bmp.height;
+    // the outline is coarse (160 x 160), so it is smoothed by blending neighbouring cells
+    const cell = (x, y) => found.mask[Math.max(0, Math.min(PROTO - 1, y)) * PROTO + Math.max(0, Math.min(PROTO - 1, x))];
+    const isGoat = (px, py) => {
+      const u = (px * found.r + found.padX) / 4 - 0.5, v = (py * found.r + found.padY) / 4 - 0.5;
+      const x = Math.floor(u), y = Math.floor(v), fx = u - x, fy = v - y;
+      return (cell(x, y) * (1 - fx) + cell(x + 1, y) * fx) * (1 - fy) + (cell(x, y + 1) * (1 - fx) + cell(x + 1, y + 1) * fx) * fy >= 0.5;
+    };
+    let minX = W, minY = H, maxX = -1, maxY = -1;
+    for (let py = 0; py < H; py += 2) for (let px = 0; px < W; px += 2) {
+      if (isGoat(px, py)) { if (px < minX) minX = px; if (px > maxX) maxX = px; if (py < minY) minY = py; if (py > maxY) maxY = py; }
+    }
+    if (maxX - minX < 20 || maxY - minY < 20) return null;
+    const pad = Math.floor(0.04 * Math.max(maxX - minX, maxY - minY));
+    const x0 = Math.max(minX - pad, 0), y0 = Math.max(minY - pad, 0);
+    const cw = Math.min(maxX + pad + 1, W) - x0, ch = Math.min(maxY + pad + 1, H) - y0;
+    const { c: photo, x: px2d } = drawToCanvas(bmp, cw, ch); px2d.drawImage(bmp, x0, y0, cw, ch, 0, 0, cw, ch);
+
+    // depth: the crop, longest side about 518 and both sides multiples of 14
+    const scale = DEPTH_SIZE / Math.max(cw, ch), side = n => Math.max(14, Math.round(n * scale / 14) * 14);
+    const dw = side(cw), dh = side(ch);
+    const { x: dx } = drawToCanvas(bmp, dw, dh); dx.drawImage(photo, 0, 0, dw, dh);
+    const p = dx.getImageData(0, 0, dw, dh).data, plane = dw * dh, input = new Float32Array(3 * plane);
+    for (let i = 0, q = 0; i < plane; i++, q += 4) for (let k = 0; k < 3; k++) input[k * plane + i] = (p[q + k] / 255 - MEAN[k]) / STD[k];
+    const out = await st.depth.run({ [st.depth.inputNames[0]]: new ort.Tensor('float32', input, [1, 3, dh, dw]) });
+    const tensor = out[st.depth.outputNames[0]], map = tensor.data, mh = tensor.dims[tensor.dims.length - 2], mw = tensor.dims[tensor.dims.length - 1];
+
+    const g = GRID / Math.max(cw, ch), w = Math.max(2, Math.round(cw * g)), h = Math.max(2, Math.round(ch * g));
+    const depth = new Float32Array(w * h), mask = new Uint8Array(w * h);
+    for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+      const i = y * w + x, fx = x / (w - 1), fy = y / (h - 1);
+      depth[i] = map[Math.round(fy * (mh - 1)) * mw + Math.round(fx * (mw - 1))];
+      mask[i] = isGoat(x0 + fx * (cw - 1), y0 + fy * (ch - 1)) ? 1 : 0;
+    }
+    return { photo, depth, mask, w, h };
+  }
+
+  function shape(blob) {
+    const run = async () => {
+      await load();
+      await loadDepth({ executionProviders: ['wasm'], graphOptimizationLevel: 'all' });
+      const t0 = performance.now();
+      const bmp = await createImageBitmap(blob);
+      try {
+        const found = await findGoat(bmp);
+        const made = found && await goatShape(bmp, found);
+        return made ? { found: true, ...made, ms: Math.round(performance.now() - t0) } : { found: false };
+      } finally { bmp.close && bmp.close(); }
+    };
+    const p = st.chain.then(run, run);
+    st.chain = p.catch(() => {});
+    return p;
+  }
+
+  return { VERSION, load, status, analyse, predict, shape };
 })();

@@ -3535,6 +3535,21 @@ function loadPhotoModelScript() {
   });
 }
 
+// The 3D view is admin-only and a trial; its code and model are fetched only when a 3D button is tapped.
+function open3D(url) {
+  if (!isAdmin) return;
+  const start = () => loadPhotoModelScript().then(() => Goat3D.open(url)).catch(e => {
+    console.error('3D view could not start', e);
+    showToast(L('⚠️ Could not open the 3D view', '⚠️ 3D नहीं खुल सका'), false);
+  });
+  if (window.Goat3D) return start();
+  const s = document.createElement('script');
+  s.src = 'goat_3d.js';
+  s.onload = start;
+  s.onerror = () => showToast(L('⚠️ Could not open the 3D view', '⚠️ 3D नहीं खुल सका'), false);
+  document.head.appendChild(s);
+}
+
 async function runModelCheck() {
   if (!isAdmin || modelCheckRunning) return;
   const status = document.getElementById('modelCheckStatus');
@@ -3612,7 +3627,8 @@ function renderModelCheck(rows, results, model) {
       const u = g['photo_url_' + i];
       if (!u) return '<div style="flex:1;"></div>';
       return '<div style="flex:1; text-align:center; font-size:12px;"><img src="' + safeText(u) + '" loading="lazy" alt="" style="width:100%; height:110px; object-fit:cover; border-radius:8px;">' +
-        '<div style="color:var(--grey-500);">' + photoLabel(i) + '</div></div>';
+        '<div style="color:var(--grey-500);">' + photoLabel(i) + '</div>' +
+        '<button type="button" class="btn-small" style="margin-top:4px;" data-url="' + safeText(u) + '" onclick="open3D(this.dataset.url)">' + L('3D view', '3D देखें') + '</button></div>';
     }).join('');
     const result = !r ? '<div style="font-size:13px; margin-top:6px;">' + L('waiting', 'बाकी') + '</div>'
       : '<div style="font-size:14px; font-weight:700; margin-top:6px;">' + L('Prediction: ', 'अनुमान: ') + safeText(r.guess) + ' · ' + L('confidence ', 'भरोसा ') + Math.round(r.conf * 100) + '% ' +
