@@ -4,27 +4,27 @@
    Three steps, the same idea as the sales-camp-app project's photo model, with lighter models:
      1. YOLO11n-seg finds the goat and outlines it            (models/yolo11n-seg-640.onnx, 11 MB)
      2. DINOv2-small turns the cut-out goat into 768 numbers   (models/dinov2-small-224-int8.onnx, 24 MB)
-     3. A small grade model turns those numbers into a 1st/2nd/3rd guess (models/grade_model.json)
-   It uses the PHOTO ONLY (no sex, teeth or weight). Everything runs inside the browser with
+     3. A small model turns those numbers, plus sex, teeth and weight, into one 1st/2nd/3rd prediction per goat
+        (photo_grade_model.json)
+   Everything runs inside the browser with
    ONNX Runtime Web (WebAssembly); no photo leaves the phone for this.
 
-   The numbers from step 2 are saved with the goat, so a better grade model can be trained later
-   without needing the photos. The same code produced the numbers the grade model was trained on
-   (tools/train_grade_model.py), so training and phone can never disagree.
+   The same code produced the numbers the model was trained on (quality-analysis/train_app_model.py), so
+   training and phone cannot disagree.
 
    Licences: YOLO11 (Ultralytics) is AGPL-3.0 and ONNX Runtime is MIT; DINOv2-small (Meta) is Apache-2.0. */
 const PhotoModel = (() => {
-  const VERSION = 'lab-photo-v0';
-  const FILES = { yolo: 'models/yolo11n-seg-640.onnx', dino: 'models/dinov2-small-224-int8.onnx', grade: 'models/grade_model.json' };
+  const VERSION = 'photo+details-v1';
+  const FILES = { yolo: 'models/yolo11n-seg-640.onnx', dino: 'models/dinov2-small-224-int8.onnx' };
   const QUADRUPEDS = new Set([16, 17, 18, 19, 20, 21]); // dog, horse, sheep, cow, elephant, bear: what YOLO calls a goat
   const CONF = 0.10, IOU = 0.7, MAX_CANDIDATES = 10;     // same detection settings as the sales-camp-app project
   const YOLO_SIZE = 640, PROTO = 160, DINO_SIZE = 224, NUM_CLASSES = 80, NUM_COEFFS = 32;
   const MEAN = [0.485, 0.456, 0.406], STD = [0.229, 0.224, 0.225];
 
-  const st = { status: 'idle', error: null, yolo: null, dino: null, grade: null, loading: null, chain: Promise.resolve() };
+  const st = { status: 'idle', error: null, yolo: null, dino: null, loading: null, chain: Promise.resolve() };
 
   function setStatus(s, err) { st.status = s; st.error = err ? String(err.message || err) : null; }
-  function status() { return { status: st.status, error: st.error, version: VERSION, hasGrade: !!st.grade }; }
+  function status() { return { status: st.status, error: st.error, version: VERSION }; }
 
   function loadScript(src) {
     return new Promise((resolve, reject) => {
@@ -53,7 +53,6 @@ const PhotoModel = (() => {
         const [yb, db] = await Promise.all([fetchBytes(FILES.yolo), fetchBytes(FILES.dino)]);
         st.yolo = await ort.InferenceSession.create(yb, opts);
         st.dino = await ort.InferenceSession.create(db, opts);
-        try { st.grade = await (await fetch(FILES.grade)).json(); } catch (e) { st.grade = null; } // vectors still work without it
         setStatus('ready');
       } catch (e) {
         console.error('Photo model failed to load', e);
@@ -158,19 +157,29 @@ const PhotoModel = (() => {
     return Float32Array.from(out[st.dino.outputNames[0]].data);
   }
 
-  // Step 3: the small grade model (standardise, 16 main directions, standardise, softmax).
-  function grade(vec) {
-    const g = st.grade; if (!g) return null;
-    const z = vec.map((v, i) => (v - g.scaler1.mean[i]) / g.scaler1.scale[i]);
-    const p = g.pca.components.map(row => row.reduce((acc, w, i) => acc + w * (z[i] - g.pca.mean[i]), 0));
-    const s = p.map((v, i) => (v - g.scaler2.mean[i]) / g.scaler2.scale[i]);
-    const logits = g.coef.map((row, k) => row.reduce((acc, w, i) => acc + w * s[i], g.intercept[k]));
+  // Step 3: one prediction per goat. The numbers from each photo in which the goat was found are averaged and
+  // combined with sex, teeth and weight; with no usable photo, sex, teeth and weight are used alone.
+  // `model` is photo_grade_model.json, made by quality-analysis/train_app_model.py; the order of inputs must match it.
+  function predict(model, vecs, goat) {
+    const male = String(goat.sex).toLowerCase().startsWith('m') ? 1 : 0;
+    const teeth = Math.min(Math.max(Number(goat.teeth) || 0, 0), 8) / 8;
+    const logKg = Math.log(Math.max(Number(goat.weight_scale_kg || goat.weight_kg) || 0, 1));
+    let x = [male, teeth, logKg, !male && teeth >= 0.75 ? 1 : 0, male * logKg];
+    let scaler = model.details.scaler, coef = model.details.coef, intercept = model.details.intercept;
+    if (vecs.length) {
+      const vec = vecs[0].map((_, i) => vecs.reduce((acc, v) => acc + v[i], 0) / vecs.length);
+      const z = vec.map((v, i) => (v - model.scaler1.mean[i]) / model.scaler1.scale[i]);
+      x = x.concat(model.pca.components.map(row => row.reduce((acc, w, i) => acc + w * (z[i] - model.pca.mean[i]), 0)));
+      scaler = model.scaler2; coef = model.coef; intercept = model.intercept;
+    }
+    const s = x.map((v, i) => (v - scaler.mean[i]) / scaler.scale[i]);
+    const logits = coef.map((row, k) => row.reduce((acc, w, i) => acc + w * s[i], intercept[k]));
     const mx = Math.max(...logits), ex = logits.map(v => Math.exp(v - mx)), sum = ex.reduce((a, b) => a + b, 0);
     const probs = ex.map(v => v / sum), top = probs.indexOf(Math.max(...probs));
-    return { guess: ['1st', '2nd', '3rd'][g.classes[top] - 1], conf: probs[top], probs };
+    return { guess: ['1st', '2nd', '3rd'][model.classes[top] - 1], conf: probs[top], probs };
   }
 
-  // One photo in (a Blob), result out: { found, vec, guess, conf, probs, ms }. Photos are handled one at a time.
+  // One photo in (a Blob), result out: { found, vec, ms }. Photos are handled one at a time.
   function analyse(blob) {
     const run = async () => {
       await load();
@@ -182,8 +191,7 @@ const PhotoModel = (() => {
         if (!found) return { found: false, ms: Math.round(tYolo - t0) };
         const vec = await embed(bmp, found);
         if (!vec) return { found: false, ms: Math.round(performance.now() - t0) };
-        const g = grade(Array.from(vec));
-        return { found: true, vec, ...(g || {}), version: VERSION, ms: Math.round(performance.now() - t0), msOutline: Math.round(tYolo - t0) };
+        return { found: true, vec: Array.from(vec), version: VERSION, ms: Math.round(performance.now() - t0), msOutline: Math.round(tYolo - t0) };
       } finally { bmp.close && bmp.close(); }
     };
     const p = st.chain.then(run, run);
@@ -191,5 +199,5 @@ const PhotoModel = (() => {
     return p;
   }
 
-  return { VERSION, load, status, analyse };
+  return { VERSION, load, status, analyse, predict };
 })();

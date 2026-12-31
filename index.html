@@ -450,7 +450,7 @@
     <button type="button" class="btn-secondary" style="margin:0 0 10px;" onclick="openPhotoGuide()" data-en="📖 How to take the photos (with examples)" data-hi="📖 फ़ोटो कैसे लें? (उदाहरण देखें)">📖 फ़ोटो कैसे लें? (उदाहरण देखें)</button>
     <div class="photo-row">
       <div>
-        <div class="photo-box photo-box-sm" id="photoBox1" onclick="openLiveCamera(1)">
+        <div class="photo-box photo-box-sm" id="photoBox1" onclick="tapPhotoBox(1)">
           <div id="photoPlaceholder1">📷<div class="hint" data-en="From the front" data-hi="सामने से">सामने से</div></div>
           <img id="photoPreview1" style="display:none;">
         </div>
@@ -459,7 +459,7 @@
         <input type="file" id="photoInputGallery1" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,1)">
       </div>
       <div>
-        <div class="photo-box photo-box-sm" id="photoBox5" onclick="openLiveCamera(5)">
+        <div class="photo-box photo-box-sm" id="photoBox5" onclick="tapPhotoBox(5)">
           <div id="photoPlaceholder5">📷<div class="hint" data-en="From behind" data-hi="पीछे से">पीछे से</div></div>
           <img id="photoPreview5" style="display:none;">
         </div>
@@ -468,7 +468,7 @@
         <input type="file" id="photoInputGallery5" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,5)">
       </div>
       <div>
-        <div class="photo-box photo-box-sm" id="photoBox6" onclick="openLiveCamera(6)">
+        <div class="photo-box photo-box-sm" id="photoBox6" onclick="tapPhotoBox(6)">
           <div id="photoPlaceholder6">📷<div class="hint" data-en="From above" data-hi="ऊपर से">ऊपर से</div></div>
           <img id="photoPreview6" style="display:none;">
         </div>
@@ -477,6 +477,7 @@
         <input type="file" id="photoInputGallery6" accept="image/*" style="display:none;" onchange="onPhotoSelected(event,6)">
       </div>
     </div>
+    <div style="font-size:12px; font-weight:600; margin-top:8px;" data-en="Tap a photo you have taken to check it." data-hi="ली हुई फ़ोटो जाँचने के लिए उस पर टैप करें।">ली हुई फ़ोटो जाँचने के लिए उस पर टैप करें।</div>
     <div style="font-size:11.5px; color:var(--grey-700); margin-top:10px; line-height:1.5;">
       <div><b data-en="From the front:" data-hi="सामने से:">सामने से:</b> <span data-en="stand 1.5 m in front, phone at the goat's head height. This one is to identify the goat." data-hi="बकरी के सामने 1.5 मीटर दूर, फ़ोन बकरी के सिर की ऊँचाई पर। यह फ़ोटो बकरी की पहचान के लिए है।">बकरी के सामने 1.5 मीटर दूर, फ़ोन बकरी के सिर की ऊँचाई पर। यह फ़ोटो बकरी की पहचान के लिए है।</span></div>
       <div><b data-en="From behind:" data-hi="पीछे से:">पीछे से:</b> <span data-en="stand 1.5 m directly behind the goat, phone at hip height." data-hi="बकरी के ठीक पीछे, 1.5 मीटर दूर, फ़ोन कूल्हे की ऊँचाई पर।">बकरी के ठीक पीछे, 1.5 मीटर दूर, फ़ोन कूल्हे की ऊँचाई पर।</span></div>
@@ -793,15 +794,15 @@
       <option value="all" data-en="All households" data-hi="सभी घर">सभी घर</option>
     </select></div>
   </div>
-  <button class="btn-secondary" style="margin:0 0 14px;" onclick="showScreen('modelcheck')" data-en="🧪 Photo model check (test)" data-hi="🧪 फोटो मॉडल जाँच (टेस्ट)">🧪 फोटो मॉडल जाँच (टेस्ट)</button>
+  <button class="btn-secondary" style="margin:0 0 14px;" onclick="showScreen('modelcheck')" data-en="🧪 Quality prediction (test)" data-hi="🧪 क्वालिटी अनुमान (टेस्ट)">🧪 क्वालिटी अनुमान (टेस्ट)</button>
   <div id="adminDashboardBody"><div class="empty-state" data-en="Loading…" data-hi="लोड हो रहा है…">लोड हो रहा है…</div></div>
 </div>
 
 <!-- ══ SCREEN: PHOTO MODEL CHECK (admin only, test) ══ -->
 <div class="screen" id="screen-modelcheck">
-  <div class="back-row"><div class="back-ic" onclick="showScreen('admindashboard')">←</div><div><div class="scr-title" data-en="Photo model check (test)" data-hi="फोटो मॉडल जाँच (टेस्ट)">फोटो मॉडल जाँच (टेस्ट)</div></div></div>
+  <div class="back-row"><div class="back-ic" onclick="showScreen('admindashboard')">←</div><div><div class="scr-title" data-en="Quality prediction (test)" data-hi="क्वालिटी अनुमान (टेस्ट)">क्वालिटी अनुमान (टेस्ट)</div></div></div>
   <div class="card">
-    <p style="font-size:13px; line-height:1.55; margin-bottom:10px;" data-en="Compares the photo model's guess with the grade your team gave. It runs on this phone only and never changes a grade or price. The first time, it downloads about 50 MB, so use Wi-Fi." data-hi="फोटो मॉडल के अनुमान को टीम के दिए ग्रेड से मिलाता है। यह सिर्फ़ इस फ़ोन पर चलता है, ग्रेड या दाम कभी नहीं बदलता। पहली बार लगभग 50 MB डाउनलोड होगा, इसलिए Wi-Fi पर करें।">फोटो मॉडल के अनुमान को टीम के दिए ग्रेड से मिलाता है। यह सिर्फ़ इस फ़ोन पर चलता है, ग्रेड या दाम कभी नहीं बदलता। पहली बार लगभग 50 MB डाउनलोड होगा, इसलिए Wi-Fi पर करें।</p>
+    <p style="font-size:13px; line-height:1.55; margin-bottom:10px;" data-en="Predicts each goat's quality from its behind and above photos together with sex, teeth and weight, and compares it with your team's grade. It runs on this phone only and never changes a grade or price. The first time, it downloads about 50 MB, so use Wi-Fi." data-hi="हर पशु की क्वालिटी का अनुमान उसकी पीछे और ऊपर की फोटो, लिंग, दांत और वजन से लगाता है, और टीम के ग्रेड से मिलाता है। यह सिर्फ़ इस फ़ोन पर चलता है, ग्रेड या दाम कभी नहीं बदलता। पहली बार लगभग 50 MB डाउनलोड होता है, इसलिए Wi-Fi पर करें।">हर पशु की क्वालिटी का अनुमान उसकी पीछे और ऊपर की फोटो, लिंग, दांत और वजन से लगाता है, और टीम के ग्रेड से मिलाता है। यह सिर्फ़ इस फ़ोन पर चलता है, ग्रेड या दाम कभी नहीं बदलता। पहली बार लगभग 50 MB डाउनलोड होता है, इसलिए Wi-Fi पर करें।</p>
     <button class="btn-primary" id="modelCheckBtn" onclick="runModelCheck()" data-en="Check the photos" data-hi="फोटो जाँचें">फोटो जाँचें</button>
     <div id="modelCheckStatus" style="font-size:12.5px; color:var(--grey-500); margin-top:8px;"></div>
   </div>
@@ -2111,12 +2112,20 @@ function saveGoatPrice() {
   renderGoatDetail();
 }
 
-let viewedPhotoIdx = null;
+let viewedPhotoIdx = null, viewedFromForm = false;
+// New-goat form: an empty box opens the camera, a box with a photo shows it so it can be checked.
+function tapPhotoBox(idx) {
+  if (capturedPhotos[idx]) showPhotoViewer(idx, document.getElementById('photoPreview' + idx).src, true);
+  else openLiveCamera(idx);
+}
 function openPhotoViewer(idx) {
   const g = findGoatAnywhere(currentGoatId);
   const url = g && g['photo_url_' + idx];
-  if (!url) return;
+  if (url) showPhotoViewer(idx, url, false);
+}
+function showPhotoViewer(idx, url, fromForm) {
   viewedPhotoIdx = idx;
+  viewedFromForm = fromForm;
   const img = document.getElementById('photoViewerImg');
   img.src = url;
   img.style.width = '100%';
@@ -2133,9 +2142,11 @@ function togglePhotoZoom() {
   img.style.width = img.style.width === '250%' ? '100%' : '250%';
 }
 function retakeViewedPhoto() {
-  const idx = viewedPhotoIdx;
+  const idx = viewedPhotoIdx, fromForm = viewedFromForm;
   closePhotoViewer();
-  if (idx) document.getElementById('gdPhotoCamera' + idx).click();
+  if (!idx) return;
+  if (fromForm) openLiveCamera(idx); // the old photo stays until a new one is taken
+  else document.getElementById('gdPhotoCamera' + idx).click();
 }
 
 function resetPickupForm() {
@@ -3522,15 +3533,19 @@ async function runModelCheck() {
   modelCheckRunning = true;
   document.getElementById('modelCheckBtn').disabled = true;
   try {
-    say('Getting the photos…', 'फोटो ला रहे हैं…');
-    const { data, error } = await sb.from('goats').select('id,quality,ps_name,created_at,photo_url_5,photo_url_6')
+    say('Getting the goats…', 'पशु ला रहे हैं…');
+    const { data, error } = await sb.from('goats').select('id,quality,bcs,sex,teeth,weight_kg,weight_scale_kg,ps_name,created_at,photo_url_5,photo_url_6')
       .or('photo_url_5.not.is.null,photo_url_6.not.is.null').order('created_at', { ascending: false }).limit(200);
     if (error) throw error;
     const rows = data || [];
+    const modelResp = await fetch('photo_grade_model.json', { cache: 'no-store' });
+    if (!modelResp.ok) throw new Error('model file ' + modelResp.status);
+    const model = await modelResp.json();
     const saved = store.get(MODEL_CHECK_KEY, {});
-    renderModelCheck(rows, saved);
-    const todo = [];
-    rows.forEach(g => MODEL_CHECK_SLOTS.forEach(i => { const u = g['photo_url_' + i]; if (u && !saved[u]) todo.push(u); }));
+    const signature = g => [model.version, model.trained_on, g.sex, g.teeth, g.weight_scale_kg || g.weight_kg, g.photo_url_5, g.photo_url_6].join('|');
+    const current = () => { const out = {}; rows.forEach(g => { const r = saved[g.id]; if (r && r.sig === signature(g)) out[g.id] = r; }); return out; };
+    renderModelCheck(rows, current(), model);
+    const todo = rows.filter(g => !current()[g.id]);
     if (todo.length) {
       say('Preparing the model (first time: about 50 MB)…', 'मॉडल तैयार हो रहा है (पहली बार: लगभग 50 MB)…');
       await loadPhotoModelScript();
@@ -3538,22 +3553,33 @@ async function runModelCheck() {
     }
     let failedCount = 0;
     for (let n = 0; n < todo.length; n++) {
-      say('Checking photo ' + (n + 1) + ' of ' + todo.length + '… keep this screen open.', 'फोटो ' + (n + 1) + ' / ' + todo.length + ' जाँच रहे हैं… यह स्क्रीन खुली रखें।');
+      const g = todo[n];
+      say('Checking goat ' + (n + 1) + ' of ' + todo.length + '… keep this screen open.', 'पशु ' + (n + 1) + ' / ' + todo.length + ' जाँच रहे हैं… यह स्क्रीन खुली रखें।');
       try {
-        const resp = await fetch(todo[n]);
-        if (!resp.ok) throw new Error('photo download ' + resp.status);
-        const res = await PhotoModel.analyse(await resp.blob());
-        saved[todo[n]] = res.found && res.guess ? { guess: res.guess, conf: res.conf } : { notFound: true };
+        // one prediction per goat: every photo in which the goat is found goes into it
+        const vecs = [], used = [];
+        for (const i of MODEL_CHECK_SLOTS) {
+          const url = g['photo_url_' + i];
+          if (!url) continue;
+          const resp = await fetch(url, { cache: 'no-store' }); // a retaken photo keeps the same address
+          if (!resp.ok) throw new Error('photo download ' + resp.status);
+          const res = await PhotoModel.analyse(await resp.blob());
+          if (res.found) { vecs.push(res.vec); used.push(i); }
+        }
+        const p = PhotoModel.predict(model, vecs, g);
+        saved[g.id] = { sig: signature(g), guess: p.guess, conf: p.conf, used };
         store.set(MODEL_CHECK_KEY, saved);
-        renderModelCheck(rows, saved);
-      } catch (e) { console.error('Photo model check failed for', todo[n], e); failedCount++; }
-      await new Promise(r => setTimeout(r, 50)); // let the screen redraw between photos
+        renderModelCheck(rows, current(), model);
+      } catch (e) { console.error('Quality prediction failed for goat', g.id, e); failedCount++; }
+      await new Promise(r => setTimeout(r, 50)); // let the screen redraw between goats
     }
+    Object.keys(saved).filter(k => k.startsWith('http')).forEach(k => delete saved[k]); // results from the old photo-only check
+    store.set(MODEL_CHECK_KEY, saved);
     if (!rows.length) say('No new-style photos yet. They appear after goats are saved with "from behind" or "from above" photos.', 'अभी नई फोटो नहीं हैं। "पीछे से" या "ऊपर से" फोटो वाले पशु सेव होने के बाद यहाँ दिखेंगे।');
-    else if (failedCount) say(failedCount + ' photo(s) could not be checked. Tap the button to try them again.', failedCount + ' फोटो जाँची नहीं जा सकीं। दोबारा कोशिश के लिए बटन दबाएँ।');
+    else if (failedCount) say(failedCount + ' goat(s) could not be checked. Tap the button to try them again.', failedCount + ' पशु जाँचे नहीं जा सके। दोबारा कोशिश के लिए बटन दबाएँ।');
     else say('Done.', 'पूरा हुआ।');
   } catch (e) {
-    console.error('Photo model check failed', e);
+    console.error('Quality prediction failed', e);
     say('Could not run the check: ' + (e && e.message ? e.message : e), 'जाँच नहीं हो सकी: ' + (e && e.message ? e.message : e));
   } finally {
     modelCheckRunning = false;
@@ -3561,31 +3587,36 @@ async function runModelCheck() {
   }
 }
 
-function renderModelCheck(rows, saved) {
-  const safe = v => String(v == null ? '' : v).replace(/[&<>"']/g, c => ({ '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]));
-  const score = {}; MODEL_CHECK_SLOTS.forEach(i => { score[i] = { n: 0, ok: 0, first: 0 }; });
+// "How sure", never "how right": the percentage is the model's confidence about that one goat.
+function renderModelCheck(rows, results, model) {
+  const learned = new Set(model.learned_ids || []);
+  const score = { n: 0, ok: 0, first: 0 };
+  const usedText = used => used.length === 2 ? L('Used: both photos, sex, teeth, weight', 'आधार: दोनों फोटो, लिंग, दांत, वजन')
+    : used[0] === 5 ? L('Used: only the behind photo (goat not found in the other), sex, teeth, weight', 'आधार: सिर्फ़ पीछे की फोटो (दूसरी में बकरी नहीं मिली), लिंग, दांत, वजन')
+    : used[0] === 6 ? L('Used: only the above photo (goat not found in the other), sex, teeth, weight', 'आधार: सिर्फ़ ऊपर की फोटो (दूसरी में बकरी नहीं मिली), लिंग, दांत, वजन')
+    : L('Goat not found in the photos: sex, teeth and weight only', 'फोटो में बकरी नहीं मिली: सिर्फ़ लिंग, दांत और वजन');
   const list = rows.map(g => {
-    const cells = MODEL_CHECK_SLOTS.map(i => {
+    const r = results[g.id], seen = learned.has(g.id);
+    if (r && g.quality && !seen) { score.n++; if (r.guess === g.quality) score.ok++; if (g.quality === '1st') score.first++; }
+    const photos = MODEL_CHECK_SLOTS.map(i => {
       const u = g['photo_url_' + i];
       if (!u) return '<div style="flex:1;"></div>';
-      const r = saved[u];
-      let text = L('waiting', 'बाकी');
-      if (r && r.notFound) text = L('no goat found', 'बकरी नहीं मिली');
-      else if (r) {
-        if (g.quality) { score[i].n++; if (r.guess === g.quality) score[i].ok++; if (g.quality === '1st') score[i].first++; }
-        text = safe(r.guess) + ' (' + Math.round(r.conf * 100) + '%) ' + (g.quality ? (r.guess === g.quality ? '✓' : '✗') : '');
-      }
-      return '<div style="flex:1; text-align:center; font-size:12px;"><img src="' + safe(u) + '" loading="lazy" alt="" style="width:100%; height:110px; object-fit:cover; border-radius:8px;">' +
-        '<div style="color:var(--grey-500);">' + photoLabel(i) + '</div><div style="font-weight:700;">' + text + '</div></div>';
+      return '<div style="flex:1; text-align:center; font-size:12px;"><img src="' + safeText(u) + '" loading="lazy" alt="" style="width:100%; height:110px; object-fit:cover; border-radius:8px;">' +
+        '<div style="color:var(--grey-500);">' + photoLabel(i) + '</div></div>';
     }).join('');
-    return '<div class="card"><div style="font-size:13px; margin-bottom:6px;">' + L('Team grade: ', 'टीम का ग्रेड: ') + '<b>' + safe(g.quality || '—') + '</b> · ' +
-      safe(g.ps_name) + ' · ' + safe(new Date(g.created_at).toLocaleDateString('en-IN')) + '</div><div style="display:flex; gap:8px;">' + cells + '</div></div>';
+    const result = !r ? '<div style="font-size:13px; margin-top:6px;">' + L('waiting', 'बाकी') + '</div>'
+      : '<div style="font-size:14px; font-weight:700; margin-top:6px;">' + L('Prediction: ', 'अनुमान: ') + safeText(r.guess) + ' · ' + L('confidence ', 'भरोसा ') + Math.round(r.conf * 100) + '% ' +
+        (g.quality ? (r.guess === g.quality ? '✓' : '✗') : '') + '</div>' +
+        '<div style="font-size:11.5px; color:var(--grey-500);">' + usedText(r.used) + '</div>' +
+        (seen ? '<div style="font-size:11.5px; color:var(--grey-500);">' + L('The model learned from this goat, so it is not counted.', 'मॉडल ने इस पशु से सीखा है, इसलिए गिना नहीं गया।') + '</div>' : '');
+    return '<div class="card"><div style="font-size:13px; margin-bottom:6px;">' + L('Team grade: ', 'टीम का ग्रेड: ') + '<b>' + safeText(g.quality || '—') + '</b>' +
+      (g.bcs != null ? ' · BCS ' + safeText(g.bcs) : '') + ' · ' + safeText(g.ps_name) + ' · ' + safeText(new Date(g.created_at).toLocaleDateString('en-IN')) + '</div>' +
+      '<div style="display:flex; gap:8px;">' + photos + '</div>' + result + '</div>';
   }).join('');
-  const lines = MODEL_CHECK_SLOTS.filter(i => score[i].n).map(i => '<div><b>' + photoLabel(i) + ':</b> ' +
-    L('model right ' + score[i].ok + ' of ' + score[i].n + ' · always saying “1st” right ' + score[i].first + ' of ' + score[i].n,
-      'मॉडल सही ' + score[i].ok + ' / ' + score[i].n + ' · हमेशा “1st” कहने पर सही ' + score[i].first + ' / ' + score[i].n) + '</div>').join('');
-  document.getElementById('modelCheckSummary').innerHTML = lines ? '<div class="card" style="font-size:13px; line-height:1.7;">' + lines +
-    '<div style="font-size:11.5px; color:var(--grey-500); margin-top:6px;">' + L('The model is useful only if it beats “always 1st”, over 100 goats or more.', 'मॉडल तभी काम का है जब 100 या ज़्यादा पशुओं पर वह “हमेशा 1st” से बेहतर हो।') + '</div></div>' : '';
+  document.getElementById('modelCheckSummary').innerHTML = '<div class="card" style="font-size:13px; line-height:1.7;">' +
+    (score.n ? '<div><b>' + L('Right ' + score.ok + ' of ' + score.n, 'सही ' + score.ok + ' / ' + score.n) + '</b> · ' +
+      L('always saying “1st” would be right ' + score.first + ' of ' + score.n, 'हमेशा “1st” कहने पर सही ' + score.first + ' / ' + score.n) + '</div>' : '') +
+    '<div style="font-size:11.5px; color:var(--grey-500);">' + L('Confidence is how sure the model is about one goat. It is not how often it is right.', 'भरोसा बताता है कि मॉडल इस पशु के बारे में कितना पक्का है, यह नहीं कि वह कितनी बार सही होता है।') + '</div></div>';
   document.getElementById('modelCheckList').innerHTML = list;
 }
 
