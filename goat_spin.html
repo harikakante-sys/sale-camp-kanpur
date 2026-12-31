@@ -1,0 +1,107 @@
+<!DOCTYPE html>
+<html lang="hi">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>बकरी घुमाकर देखें — Goat walk-around (test)</title>
+<style>
+  body { margin: 0; font-family: system-ui, sans-serif; background: #f2f4f3; color: #1d2b25; }
+  main { max-width: 640px; margin: 0 auto; padding: 14px; }
+  h1 { font-size: 20px; margin: 4px 0 8px; }
+  .en { color: #5b6963; font-size: 13px; }
+  ol { padding-left: 20px; line-height: 1.6; font-size: 14px; }
+  label.button { display: block; text-align: center; padding: 14px; margin: 8px 0; border-radius: 10px; background: #1a4d3a; color: #fff; font-weight: 700; }
+  label.button.second { background: #fff; color: #1a4d3a; border: 1px solid #1a4d3a; }
+  input[type=file] { display: none; }
+  #status { font-size: 14px; min-height: 20px; margin: 8px 0; }
+  /* sideways drags turn the goat; up/down still scrolls and two fingers still zoom */
+  #view { display: none; width: 100%; max-height: 75vh; object-fit: contain; background: #000; border-radius: 10px; touch-action: pan-y pinch-zoom; cursor: ew-resize; }
+  #turn { display: none; width: 100%; margin: 10px 0; }
+</style>
+</head>
+<body>
+<main>
+  <h1>बकरी घुमाकर देखें <span class="en">Goat walk-around (test)</span></h1>
+  <ol>
+    <li>बकरी सीधी और शांत खड़ी रहे।<div class="en">The goat stands straight and still.</div></li>
+    <li>फ़ोन पीठ से थोड़ा ऊपर रखें और 10–15 सेकंड में पूरा एक चक्कर लगाएँ।<div class="en">Hold the phone a little above its back and walk one full circle in 10–15 seconds.</div></li>
+    <li>पूरी बकरी फ़्रेम में रहे।<div class="en">Keep the whole goat in the picture.</div></li>
+  </ol>
+  <label class="button">🎥 वीडियो लें · Record video<input type="file" accept="video/*" capture="environment" onchange="picked(this)"></label>
+  <label class="button second">गैलरी से वीडियो चुनें · Choose a video<input type="file" accept="video/*" onchange="picked(this)"></label>
+  <div id="status"></div>
+  <canvas id="view"></canvas>
+  <input type="range" id="turn" min="0" max="35" value="0" aria-label="Turn the goat" oninput="showFrame(+this.value)">
+  <p class="en">वीडियो इसी फ़ोन पर रहता है, कहीं भेजा नहीं जाता। The video stays on this phone; nothing is uploaded. These are real pictures from your video, not a 3D model.</p>
+</main>
+<script>
+const VIEWS = 36, LONG_SIDE = 960;
+let frames = [], current = 0, dragFrom = null;
+const view = document.getElementById('view'), turn = document.getElementById('turn'), status = document.getElementById('status');
+
+function showFrame(i) {
+  if (!frames.length) return;
+  current = ((i % frames.length) + frames.length) % frames.length; // a full circle: the end joins the start
+  view.getContext('2d').drawImage(frames[current], 0, 0);
+  turn.value = current;
+}
+
+// Waits for one video event, and gives up rather than leaving the screen stuck.
+function next(video, name) {
+  return new Promise((resolve, reject) => {
+    const stop = setTimeout(() => reject(new Error('timed out waiting for ' + name)), 15000);
+    video.addEventListener(name, () => { clearTimeout(stop); resolve(); }, { once: true });
+    video.addEventListener('error', () => { clearTimeout(stop); reject(new Error('this video cannot be read')); }, { once: true });
+  });
+}
+
+async function loadVideo(file) {
+  const video = document.createElement('video'), url = URL.createObjectURL(file);
+  video.muted = true; video.playsInline = true; video.preload = 'auto';
+  frames = []; view.style.display = turn.style.display = 'none';
+  status.textContent = 'तैयार हो रहा है… Preparing…';
+  try {
+    const loaded = next(video, 'loadeddata');
+    video.src = url;
+    await loaded;
+    if (!isFinite(video.duration)) { // some recordings only reveal their length once you jump to the end
+      const known = next(video, 'seeked'); video.currentTime = 1e7; await known;
+    }
+    const scale = Math.min(1, LONG_SIDE / Math.max(video.videoWidth, video.videoHeight));
+    const width = Math.round(video.videoWidth * scale), height = Math.round(video.videoHeight * scale);
+    const taken = [];
+    for (let i = 0; i < VIEWS; i++) {
+      const seeked = next(video, 'seeked');
+      video.currentTime = video.duration * (i + 0.5) / VIEWS;
+      await seeked;
+      const c = document.createElement('canvas'); c.width = width; c.height = height;
+      c.getContext('2d').drawImage(video, 0, 0, width, height);
+      taken.push(c);
+      status.textContent = 'तैयार हो रहा है… Preparing ' + (i + 1) + ' / ' + VIEWS;
+    }
+    frames = taken; view.width = width; view.height = height;
+    view.style.display = turn.style.display = 'block';
+    showFrame(0);
+    status.textContent = 'घुमाने के लिए उँगली दाएँ-बाएँ खिसकाएँ। Drag left or right to turn.';
+  } catch (e) {
+    console.error('Walk-around video failed', e);
+    status.textContent = '⚠️ वीडियो नहीं खुला — दूसरा वीडियो चुनें। Could not open this video: ' + e.message;
+  } finally {
+    URL.revokeObjectURL(url);
+  }
+}
+
+function picked(input) {
+  const file = input.files[0];
+  input.value = ''; // so the same video can be chosen again
+  if (file) loadVideo(file);
+}
+
+view.addEventListener('pointerdown', e => { dragFrom = { x: e.clientX, frame: current }; try { view.setPointerCapture(e.pointerId); } catch (err) { /* not a real finger */ } });
+view.addEventListener('pointermove', e => {
+  if (dragFrom) showFrame(dragFrom.frame + Math.trunc((e.clientX - dragFrom.x) / (view.getBoundingClientRect().width / VIEWS)));
+});
+['pointerup', 'pointercancel'].forEach(name => view.addEventListener(name, () => { dragFrom = null; }));
+</script>
+</body>
+</html>
